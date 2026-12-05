@@ -285,14 +285,15 @@ class MqttBroker {
 
   Future<void> stop() async {
     if (!_isRunning) return;
-
     _isRunning = false;
-    _server?.close();
-    _secureServer?.close();
+
     _maintenanceTimer?.cancel();
-
+    final tasks = <Future>[
+      if (_server != null) _server!.close(),
+      if (_secureServer != null) _secureServer!.close(),
+    ];
+    await Future.wait(tasks);
     await connectionsManager.dispose(config.enablePersistence);
-
     await savePersistentSessions();
 
     _isRunning = false;
