@@ -51,11 +51,8 @@ void main() {
     });
 
     // MQTT 3.1.1 §3.3.2.3: Will Message is sent when a connection is closed
-    // without sending a DISCONNECT. The broker does not yet implement this
-    // feature (see lib/src/mqtt_broker.dart disconnect handling).
+    // without sending a DISCONNECT.
     test('abnormal disconnect (socket close) publishes the will message',
-        skip:
-            'Broker does not yet implement Will Message on abnormal disconnect (MQTT 3.1.1 §3.3.2.3)',
         () async {
       final broker = await startBroker(allowAnonymous: true);
       final subscriber = createClient(port: broker.port);
@@ -120,17 +117,17 @@ void main() {
         socket.add(connectPacket.toBytes());
         await socket.flush();
 
+        // Start collecting messages BEFORE triggering the will.
+        final received = <MqttReceivedMessage<MqttMessage>>[];
+        final sub = subscriber.updates?.listen((msgs) => received.addAll(msgs));
+
         // Wait briefly for CONNACK to be processed, then abruptly close.
         await Future<void>.delayed(const Duration(milliseconds: 300));
         await socket.close();
 
-        // The broker should detect the socket close and publish the will.
-        await Future<void>.delayed(const Duration(milliseconds: 500));
-
-        final received = await collectMessages(
-          subscriber,
-          timeout: const Duration(seconds: 3),
-        );
+        // Wait for the will message to arrive.
+        await Future<void>.delayed(const Duration(seconds: 2));
+        await sub?.cancel();
 
         expect(received, isNotEmpty,
             reason: 'Will message should be published on abnormal disconnect');
@@ -142,11 +139,8 @@ void main() {
     });
 
     // MQTT 3.1.1 §3.3.2.3: Will Message is sent when a connection is closed
-    // without sending a DISCONNECT. The broker does not yet implement this
-    // feature (see lib/src/mqtt_broker.dart disconnect handling).
+    // without sending a DISCONNECT.
     test('will message with retain flag is delivered to subscribers',
-        skip:
-            'Broker does not yet implement Will Message on abnormal disconnect (MQTT 3.1.1 §3.3.2.3)',
         () async {
       final broker = await startBroker(allowAnonymous: true);
       final subscriber = createClient(port: broker.port);
@@ -199,15 +193,15 @@ void main() {
         socket.add(connectPacket.toBytes());
         await socket.flush();
 
+        // Start collecting messages BEFORE triggering the will.
+        final received = <MqttReceivedMessage<MqttMessage>>[];
+        final sub = subscriber.updates?.listen((msgs) => received.addAll(msgs));
+
         await Future<void>.delayed(const Duration(milliseconds: 300));
         await socket.close();
 
-        await Future<void>.delayed(const Duration(milliseconds: 500));
-
-        final received = await collectMessages(
-          subscriber,
-          timeout: const Duration(seconds: 3),
-        );
+        await Future<void>.delayed(const Duration(seconds: 2));
+        await sub?.cancel();
 
         expect(received, isNotEmpty);
         expect(payloadToString(received.first), 'retained-will');
