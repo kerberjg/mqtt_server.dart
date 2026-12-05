@@ -69,18 +69,21 @@ void main() {
           MqttQos.atMostOnce,
           'zero-level-match',
         );
+        await Future<void>.delayed(const Duration(milliseconds: 50));
         publishMessage(
           publisher,
           'sensor/temperature',
           MqttQos.atMostOnce,
           'one-level-match',
         );
+        await Future<void>.delayed(const Duration(milliseconds: 50));
         publishMessage(
           publisher,
           'sensor/temperature/indoor',
           MqttQos.atMostOnce,
           'two-level-match',
         );
+        await Future<void>.delayed(const Duration(milliseconds: 50));
 
         final received = await receivedFuture;
 
