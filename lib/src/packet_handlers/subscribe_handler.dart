@@ -34,7 +34,7 @@ class SubscribeHandler extends PacketHandlerBase {
           .subscribe(connection.clientId!, topic, requestedQos);
       debugPrint(
           '[SubscribeHandler.handle] subscribed ${connection.clientId} to $topic with qos=$requestedQos');
-      _broker.messageManager
+      await _broker.messageManager
           .sendRetainedMessage(clientId: connection.clientId!, topic: topic);
     }
 

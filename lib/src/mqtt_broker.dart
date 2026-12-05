@@ -201,9 +201,8 @@ class MqttBroker {
       debugPrint(
           '[MqttBroker._disconnectClient](${DateTime.now().toIso8601String()}): disconnectClient completed for $clientId');
     } else {
-      connection.disconnect();
+      await connection.disconnect();
     }
-    return Future.value();
   }
 
   void performMaintenance() {
