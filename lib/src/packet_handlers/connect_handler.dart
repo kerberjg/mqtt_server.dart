@@ -76,7 +76,7 @@ class ConnectHandler extends PacketHandlerBase {
       MqttMessage? willMessageObj;
 
       if (willMessage != null) {
-        willMessageObj = MqttMessage(willMessage, 0, true, DateTime.now());
+        willMessageObj = MqttMessage(willMessage, willQoS, connectData.willRetain, DateTime.now());
       }
 
       // Create session and associate with connection
