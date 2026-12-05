@@ -73,6 +73,7 @@ MqttServerClient createClient({
   String? willTopic,
   String? willMessage,
   MqttQos? willQos,
+  bool? willRetain,
   String? username,
   String? password,
 }) {
@@ -83,8 +84,7 @@ MqttServerClient createClient({
   client.logging(on: false);
 
   final connectMessage = MqttConnectMessage()
-      .withClientIdentifier(id)
-      .startClean();
+      .withClientIdentifier(id);
 
   if (cleanSession) {
     connectMessage.startClean();
@@ -99,6 +99,9 @@ MqttServerClient createClient({
   if (willQos != null) {
     connectMessage.withWillQos(willQos);
   }
+  if (willRetain != null && willRetain) {
+    connectMessage.withWillRetain();
+  }
 
   if (username != null && password != null) {
     connectMessage.authenticateAs(username, password);
@@ -106,6 +109,19 @@ MqttServerClient createClient({
 
   client.connectionMessage = connectMessage;
 
+  return client;
+}
+
+/// Creates an [MqttServerClient] with a custom connection message.
+/// Useful for advanced testing scenarios like persistent sessions.
+MqttServerClient createClientWithCustomConnect({
+  required int port,
+  required String clientId,
+  required MqttConnectMessage connectMessage,
+}) {
+  final client = MqttServerClient.withPort('localhost', clientId, port);
+  client.logging(on: false);
+  client.connectionMessage = connectMessage;
   return client;
 }
 
