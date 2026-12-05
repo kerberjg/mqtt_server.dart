@@ -24,7 +24,14 @@ class ConnectionsManager {
   }
 
   /// Register a new connection
-  void registerConnection(MqttConnection connection, String clientId) {
+  /// If a connection already exists for this clientId, disconnect it first
+  /// per MQTT spec section 3.1.4
+  Future<void> registerConnection(MqttConnection connection, String clientId) async {
+    final existingConnection = _connections[clientId];
+    if (existingConnection != null && existingConnection != connection) {
+      // Disconnect the old connection
+      await disconnectClient(clientId);
+    }
     _connections[clientId] = connection;
   }
 
