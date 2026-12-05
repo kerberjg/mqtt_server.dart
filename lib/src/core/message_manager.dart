@@ -225,7 +225,7 @@ class MessageManager {
             isDuplicate: message.state != QosMessageState.pending,
           );
 
-          connection.send(publishPacket);
+          await connection.send(publishPacket);
           message.state = QosMessageState.pubAckPending;
           break;
 
@@ -239,7 +239,7 @@ class MessageManager {
             isDuplicate: message.state != QosMessageState.pending,
           );
 
-          connection.send(publishPacket);
+          await connection.send(publishPacket);
           message.state = QosMessageState.pubRecPending;
           break;
       }

@@ -29,7 +29,6 @@ class PublishHandler extends PacketHandlerBase {
     final isDuplicate = publishData.duplicate;
     final qos = publishData.qos;
     final retain = publishData.retain;
-    
 
     // send message to subscribers
     await _broker.messageManager.sendMessage(
@@ -48,13 +47,11 @@ class PublishHandler extends PacketHandlerBase {
     session.lastActivity = DateTime.now();
 
     if (qos == 1) {
-      var packet = PacketGenerator.pubackPacket(messageId);
-      connection.send(packet);
+      final packet = PacketGenerator.pubackPacket(messageId);
+      await connection.send(packet);
+    } else if (qos == 2) {
+      final packet = PacketGenerator.pubrecPacket(messageId);
+      await connection.send(packet);
     }
-    else if (qos == 2) {
-      var packet = PacketGenerator.pubrecPacket(messageId);
-      connection.send(packet);
-    }
-
   }
 }
