@@ -249,10 +249,7 @@ class MessageManager {
       // message right away. For QoS 1/2 (messages stay in queue pending ACK),
       // use retryInterval to avoid duplicate sends.
       if (queuedEntries.isNotEmpty) {
-        final nextDelay = message.qos == 0
-            ? const Duration(milliseconds: 1)
-            : _broker.config.retryInterval;
-        Future.delayed(nextDelay, () {
+        Future.delayed(_broker.config.retryInterval, () {
           processQueuedMessages(clientId);
         });
       }
