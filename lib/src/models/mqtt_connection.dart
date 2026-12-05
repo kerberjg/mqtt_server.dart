@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
-import 'dart:developer' as developer;
+
+import 'package:mqtt_server/src/utils/debug_print.dart';
 
 class MqttConnection {
   final Socket _socket;
@@ -9,9 +10,10 @@ class MqttConnection {
   StreamSubscription? _subscription;
   String? clientId;
   bool isClosed = false;
+  bool isDisposing = false;
 
   void Function(List<int>)? _onData;
-  void Function()? _onDisconnect;
+  Future<void> Function()? _onDisconnect;
 
   MqttConnection(this._socket) {
     _socket.setOption(SocketOption.tcpNoDelay, true);
@@ -33,19 +35,19 @@ class MqttConnection {
         _onData!(data);
       }
     } catch (e, stackTrace) {
-      developer.log('Error handling data: $e');
-      developer.log('Stack trace: $stackTrace');
+      debugPrint('Error handling data: $e');
+      debugPrint('Stack trace: $stackTrace');
     }
   }
 
   void _handleError(error, StackTrace stackTrace) {
-    developer.log('Socket Error: $error');
-    developer.log('Stack trace: $stackTrace');
+    debugPrint('Socket Error: $error');
+    debugPrint('Stack trace: $stackTrace');
     _cleanupConnection();
   }
 
   void _handleDone() {
-    developer.log('Socket Done - Normal closure');
+    debugPrint('Socket Done - Normal closure');
     _cleanupConnection();
   }
 
@@ -75,7 +77,7 @@ class MqttConnection {
 
   void setCallbacks({
     required void Function(List<int>) onData,
-    required void Function() onDisconnect,
+    required Future<void> Function() onDisconnect,
   }) {
     _onData = onData;
     _onDisconnect = onDisconnect;
@@ -85,20 +87,30 @@ class MqttConnection {
     try {
       // Remove the isConnected check - the socket may be ready to send
       // even before the MQTT connection is fully established (e.g., CONNACK)
-      
+
       // Use a synchronized approach to prevent concurrent socket operations
       // that could cause the "StreamSink is bound to a stream" error
+      debugPrint(
+          '[MqttConnection.send] clientId=$clientId, dataLength=${data.length}, firstByte=0x${data[0].toRadixString(16)}, isConnected=$isConnected, isClosed=$isClosed');
+      if (data[0] == 0x30) {
+        // PUBLISH packet
+        debugPrint(
+            '[MqttConnection.send] PUBLISH packet bytes: ${data.map((b) => '0x${b.toRadixString(16).padLeft(2, '0')}').join(' ')}');
+      }
       _socket.add(data);
-
-      // Note: We've removed the flush() call as it can cause issues when
-      // multiple messages are being sent in rapid succession
-      // The TCP stack will handle the actual sending efficiently
+      debugPrint('[MqttConnection.send] packet added to socket successfully');
+      // Flush immediately for PUBLISH packets to ensure delivery
+      if (data[0] == 0x30) {
+        await _socket.flush();
+        debugPrint(
+            '[MqttConnection.send] flushed PUBLISH packet for $clientId');
+      }
     } catch (e, stackTrace) {
       // If we get a specific "StreamSink is bound" error, don't disconnect
       // as this is often a transient issue that will resolve itself
       if (!e.toString().contains('StreamSink is bound')) {
-        developer.log('Error sending data: $e');
-        developer.log('Stack trace: $stackTrace');
+        debugPrint('Error sending data: $e');
+        debugPrint('Stack trace: $stackTrace');
         _cleanupConnection();
       }
     }

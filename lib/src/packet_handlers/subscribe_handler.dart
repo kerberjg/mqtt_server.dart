@@ -5,6 +5,7 @@ import 'package:mqtt_server/src/core/packet_handler_base.dart';
 import 'package:mqtt_server/src/core/mqtt_packet_parser.dart';
 import 'package:mqtt_server/src/models/mqtt_connection.dart';
 import 'package:mqtt_server/src/mqtt_broker.dart';
+import 'package:mqtt_server/src/utils/debug_print.dart';
 
 class SubscribeHandler extends PacketHandlerBase {
   final MqttBroker _broker;
@@ -16,7 +17,7 @@ class SubscribeHandler extends PacketHandlerBase {
     if (connection.clientId == null) return;
 
     final session = _broker.connectionsManager.getSession(connection.clientId!);
-    
+
     // Use MqttPacketParser to parse the SUBSCRIBE packet
     final subscribeData = MqttPacketParser.parseSubscribePacket(data);
     final messageId = subscribeData.messageId;
@@ -29,8 +30,12 @@ class SubscribeHandler extends PacketHandlerBase {
 
       session?.qosLevels[topic] = requestedQos;
 
-      _broker.connectionsManager.subscribe(connection.clientId!, topic, requestedQos);
-      _broker.messageManager.sendRetainedMessage(clientId: connection.clientId!, topic: topic);
+      _broker.connectionsManager
+          .subscribe(connection.clientId!, topic, requestedQos);
+      debugPrint(
+          '[SubscribeHandler.handle] subscribed ${connection.clientId} to $topic with qos=$requestedQos');
+      _broker.messageManager
+          .sendRetainedMessage(clientId: connection.clientId!, topic: topic);
     }
 
     final suback = PacketGenerator.subackPacket(messageId, grantedQos);
@@ -38,5 +43,4 @@ class SubscribeHandler extends PacketHandlerBase {
 
     session?.lastActivity = DateTime.now();
   }
-
 }
