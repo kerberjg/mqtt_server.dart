@@ -83,8 +83,9 @@ class MqttConnection {
 
   Future<void> send(Uint8List data) async {
     try {
-      if (isConnected != true) return;
-
+      // Remove the isConnected check - the socket may be ready to send
+      // even before the MQTT connection is fully established (e.g., CONNACK)
+      
       // Use a synchronized approach to prevent concurrent socket operations
       // that could cause the "StreamSink is bound to a stream" error
       _socket.add(data);
