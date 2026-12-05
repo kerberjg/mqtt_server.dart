@@ -256,7 +256,7 @@ class MessageManager {
     _qos2Store.remove(clientId);
     // Clean up any processing locks for this client
     final lock = _processingLocks.remove(clientId);
-    if (!lock!.isCompleted) {
+    if (lock != null && !lock.isCompleted) {
       lock.complete();
     }
   }
