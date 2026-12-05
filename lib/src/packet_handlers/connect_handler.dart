@@ -25,7 +25,11 @@ class ConnectHandler extends PacketHandlerBase {
       final connectData = MqttPacketParser.parseConnectPacket(data);
 
       // Validate protocol name and version
-      if (connectData.protocol != 'MQTT' || connectData.version != 0x04) {
+      // Accept MQTT 3.1 (MQIsdp, version 3) and MQTT 3.1.1 (MQTT, version 4)
+      final isValidProtocol = (connectData.protocol == 'MQTT' && connectData.version == 0x04) ||
+                              (connectData.protocol == 'MQIsdp' && connectData.version == 0x03);
+      
+      if (!isValidProtocol) {
         await _sendConnack(connection, 0x01); // Unacceptable protocol version
         return;
       }
@@ -83,7 +87,7 @@ class ConnectHandler extends PacketHandlerBase {
       connection.isConnected = true;
       await _sendConnack(connection, 0x00);
 
-      _broker.connectionsManager.registerConnection(connection, clientId);
+      await _broker.connectionsManager.registerConnection(connection, clientId);
 
       // Process any stored messages for this client
       _broker.messageManager.processQueuedMessages(clientId);
