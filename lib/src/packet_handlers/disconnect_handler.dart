@@ -11,6 +11,8 @@ class DisconnectHandler extends PacketHandlerBase {
   Future<void> handle(Uint8List data, MqttConnection connection) async {
     if (connection.clientId == null) return;
 
-    _broker.connectionsManager.disconnectClient(connection.clientId!);
+    connection.isDisposing = true;
+    // Let disconnectClient handle subscription cleanup based on cleanSession flag.
+    await _broker.connectionsManager.disconnectClient(connection.clientId!);
   }
 }

@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:developer' as developer;
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:mqtt_server/src/utils/debug_print.dart';
 import 'package:path/path.dart' as path;
 
 import 'package:mqtt_server/mqtt_server.dart';
@@ -73,7 +73,8 @@ class MqttBroker {
     try {
       if (config.useSSL) {
         if (config.sslCertPath == null || config.sslKeyPath == null) {
-          throw ArgumentError('Certificate and private key paths are required for SSL');
+          throw ArgumentError(
+              'Certificate and private key paths are required for SSL');
         }
 
         SecurityContext context = SecurityContext()
@@ -87,7 +88,7 @@ class MqttBroker {
           shared: true,
         );
 
-        developer.log('MQTT Broker listening securely on port ${config.port}');
+        debugPrint('MQTT Broker listening securely on port ${config.port}');
         _secureServer!.listen(_handleConnection);
       } else {
         _server = await ServerSocket.bind(
@@ -96,7 +97,7 @@ class MqttBroker {
           shared: true,
         );
 
-        developer.log('MQTT Broker listening on port ${config.port}');
+        debugPrint('MQTT Broker listening on port ${config.port}');
         _server!.listen(_handleConnection);
       }
 
@@ -104,7 +105,7 @@ class MqttBroker {
       _startMaintenanceTimer();
       await loadPersistentSessions();
     } catch (e) {
-      developer.log('Failed to start MQTT broker: $e');
+      debugPrint('Failed to start MQTT broker: $e');
       await stop();
       rethrow;
     }
@@ -130,21 +131,22 @@ class MqttBroker {
             final totalLength = packetInfo[0];
             if (buffer.length < totalLength) break;
 
-            final packetData = Uint8List.fromList(buffer.sublist(0, totalLength));
+            final packetData =
+                Uint8List.fromList(buffer.sublist(0, totalLength));
             buffer = buffer.sublist(totalLength);
 
             _packetHandlerRegistry.handlePacket(packetData, connection);
           }
         } catch (e, stackTrace) {
-          developer.log('Error processing data: $e');
-          developer.log('Stack trace: $stackTrace');
+          debugPrint('Error processing data: $e');
+          debugPrint('Stack trace: $stackTrace');
           buffer.clear(); // Clear buffer on error
           _disconnectClient(connection);
         }
       },
-      onDisconnect: () {
+      onDisconnect: () async {
         buffer.clear(); // Clear buffer on disconnect
-        _disconnectClient(connection);
+        await _disconnectClient(connection);
       },
     );
   }
@@ -183,8 +185,21 @@ class MqttBroker {
 
   Future<void> _disconnectClient(MqttConnection connection) async {
     if (connection.clientId != null) {
-      messageManager.notifyClientDisconnected(connection.clientId!);
-      connectionsManager.disconnectClient(connection.clientId!);
+      final clientId = connection.clientId!;
+      // Check if this is a clean DISCONNECT or abnormal disconnect
+      debugPrint(
+          '[MqttBroker._disconnectClient](${DateTime.now().toIso8601String()}): clientId=$clientId, isDisposing=${connection.isDisposing}');
+      if (!connection.isDisposing) {
+        // Abnormal disconnect: publish will message before cleanup
+        debugPrint(
+            '[MqttBroker._disconnectClient](${DateTime.now().toIso8601String()}): calling notifyClientDisconnected for $clientId');
+        await messageManager.notifyClientDisconnected(clientId);
+        debugPrint(
+            '[MqttBroker._disconnectClient](${DateTime.now().toIso8601String()}): notifyClientDisconnected completed for $clientId');
+      }
+      await connectionsManager.disconnectClient(clientId);
+      debugPrint(
+          '[MqttBroker._disconnectClient](${DateTime.now().toIso8601String()}): disconnectClient completed for $clientId');
     } else {
       connection.disconnect();
     }
@@ -281,6 +296,6 @@ class MqttBroker {
     await savePersistentSessions();
 
     _isRunning = false;
-    developer.log('MQTT Broker stopped');
+    debugPrint('MQTT Broker stopped');
   }
 }

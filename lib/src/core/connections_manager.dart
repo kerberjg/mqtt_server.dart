@@ -56,7 +56,7 @@ class ConnectionsManager {
     _sessions[clientId] = session;
   }
 
-  Future<void> disconnectClient(String clientId) async {
+  Future<void> disconnectClient(String clientId, {bool cleanupSubscriptions = false}) async {
     final connection = _connections[clientId];
     if (connection != null) {
       try {
@@ -69,12 +69,18 @@ class ConnectionsManager {
         final session = _sessions[clientId];
         if (session?.cleanSession == true) {
           removeSession(clientId);
-          cleanupClientSubscriptions(clientId);
           _broker.messageManager.removeClientMessages(clientId);
+          // Always cleanup subscriptions for clean sessions
+          cleanupClientSubscriptions(clientId);
+        } else if (cleanupSubscriptions) {
+          // Cleanup subscriptions if requested (used for clean disconnect)
+          cleanupClientSubscriptions(clientId);
         }
       }
     }
   }
+
+
 
   bool isClientConnected(String clientId) {
     final connection = _connections[clientId];
