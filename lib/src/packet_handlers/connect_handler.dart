@@ -26,9 +26,10 @@ class ConnectHandler extends PacketHandlerBase {
 
       // Validate protocol name and version
       // Accept MQTT 3.1 (MQIsdp, version 3) and MQTT 3.1.1 (MQTT, version 4)
-      final isValidProtocol = (connectData.protocol == 'MQTT' && connectData.version == 0x04) ||
-                              (connectData.protocol == 'MQIsdp' && connectData.version == 0x03);
-      
+      final isValidProtocol =
+          (connectData.protocol == 'MQTT' && connectData.version == 0x04) ||
+              (connectData.protocol == 'MQIsdp' && connectData.version == 0x03);
+
       if (!isValidProtocol) {
         await _sendConnack(connection, 0x01); // Unacceptable protocol version
         return;
@@ -76,11 +77,13 @@ class ConnectHandler extends PacketHandlerBase {
       MqttMessage? willMessageObj;
 
       if (willMessage != null) {
-        willMessageObj = MqttMessage(willMessage, willQoS, connectData.willRetain, DateTime.now());
+        willMessageObj = MqttMessage(
+            willMessage, willQoS, connectData.willRetain, DateTime.now());
       }
 
       // Create session and associate with connection
-      _broker.connectionsManager.createSession(clientId, cleanSession, willTopic, willMessageObj);
+      _broker.connectionsManager
+          .createSession(clientId, cleanSession, willTopic, willMessageObj);
       connection.clientId = clientId;
 
       // Send CONNACK
@@ -90,7 +93,7 @@ class ConnectHandler extends PacketHandlerBase {
       await _broker.connectionsManager.registerConnection(connection, clientId);
 
       // Process any stored messages for this client
-      _broker.messageManager.processQueuedMessages(clientId);
+      await _broker.messageManager.processQueuedMessages(clientId);
     } catch (e) {
       await _sendConnack(connection, 0x04);
     }
@@ -102,7 +105,8 @@ class ConnectHandler extends PacketHandlerBase {
   }
 
   String _generateClientId() {
-    const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    const chars =
+        'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
     final random = Random();
     return String.fromCharCodes(
       Iterable.generate(

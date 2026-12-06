@@ -158,7 +158,7 @@ class MessageManager {
     }
   }
 
-  void processQueuedMessages(String clientId) async {
+  Future<void> processQueuedMessages(String clientId) async {
     // Check if there's an existing lock and it's not completed
     if (_processingLocks.containsKey(clientId)) {
       var lock = _processingLocks[clientId]!;
@@ -350,7 +350,7 @@ class MessageManager {
           _qos2Store[senderId]!.add(qos2Message);
         }
 
-        processQueuedMessages(clientId);
+        await processQueuedMessages(clientId);
       } catch (_) {}
     }
   }
@@ -391,7 +391,7 @@ class MessageManager {
       _messageStore[clientId] ??= ListQueue<MqttMessage>();
       _messageStore[clientId]!.add(message);
 
-      processQueuedMessages(clientId);
+      await processQueuedMessages(clientId);
     } catch (_) {}
   }
 
