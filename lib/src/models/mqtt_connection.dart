@@ -91,19 +91,20 @@ class MqttConnection {
       // Use a synchronized approach to prevent concurrent socket operations
       // that could cause the "StreamSink is bound to a stream" error
       debugPrint(
-          '[MqttConnection.send] clientId=$clientId, dataLength=${data.length}, firstByte=0x${data[0].toRadixString(16)}, isConnected=$isConnected, isClosed=$isClosed');
+        '[MqttConnection.send] clientId=$clientId, dataLength=${data.length}, firstByte=0x${data[0].toRadixString(16)}, isConnected=$isConnected, isClosed=$isClosed',
+      );
       if (data[0] == 0x30) {
         // PUBLISH packet
         debugPrint(
-            '[MqttConnection.send] PUBLISH packet bytes: ${data.map((b) => '0x${b.toRadixString(16).padLeft(2, '0')}').join(' ')}');
+          '[MqttConnection.send] PUBLISH packet bytes: ${data.map((b) => '0x${b.toRadixString(16).padLeft(2, '0')}').join(' ')}',
+        );
       }
       _socket.add(data);
       debugPrint('[MqttConnection.send] packet added to socket successfully');
       // Flush immediately for PUBLISH packets to ensure delivery
       if (data[0] == 0x30) {
         await _socket.flush();
-        debugPrint(
-            '[MqttConnection.send] flushed PUBLISH packet for $clientId');
+        debugPrint('[MqttConnection.send] flushed PUBLISH packet for $clientId');
       }
     } catch (e, stackTrace) {
       // If we get a specific "StreamSink is bound" error, don't disconnect

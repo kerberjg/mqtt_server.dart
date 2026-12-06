@@ -47,8 +47,7 @@ void main() {
       }
     });
 
-    test('multi-level wildcard matches zero or more remaining levels',
-        () async {
+    test('multi-level wildcard matches zero or more remaining levels', () async {
       final broker = await startBroker(allowAnonymous: true);
       final subscriber = createClient(port: broker.port);
       final publisher = createClient(port: broker.port);

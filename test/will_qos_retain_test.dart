@@ -43,6 +43,7 @@ void main() {
         final willTopicBytes = 'will/qos1'.codeUnits;
         final willMsgBytes = 'will-qos1-payload'.codeUnits;
 
+        // dart format off
         final remainingLength = 6 + // protocol name
             1 + // protocol level
             1 + // connect flags
@@ -50,6 +51,7 @@ void main() {
             2 + clientIdBytes.length + // client id
             2 + willTopicBytes.length + // will topic
             2 + willMsgBytes.length; // will message
+        // dart format on
 
         final connectPacket = BytesBuilder();
         connectPacket.addByte(0x10); // CONNECT
@@ -99,8 +101,11 @@ void main() {
         await Future<void>.delayed(const Duration(seconds: 2));
         await sub?.cancel();
 
-        expect(received, isNotEmpty,
-            reason: 'Will message should be published on abnormal disconnect');
+        expect(
+          received,
+          isNotEmpty,
+          reason: 'Will message should be published on abnormal disconnect',
+        );
 
         final willMsg = received.first;
         expect(payloadToString(willMsg), 'will-qos1-payload');
@@ -110,9 +115,11 @@ void main() {
         final pubMsg = willMsg.payload as MqttPublishMessage;
         expect(pubMsg.header!.messageType, MqttMessageType.publish);
         // The QoS is stored in the header. Check it equals QoS=1.
-        expect(pubMsg.header!.qos, MqttQos.atLeastOnce,
-            reason:
-                'Will message should have QoS=1 as specified in CONNECT packet');
+        expect(
+          pubMsg.header!.qos,
+          MqttQos.atLeastOnce,
+          reason: 'Will message should have QoS=1 as specified in CONNECT packet',
+        );
       } finally {
         await ensureDisconnected(subscriber);
         await stopBroker(broker.broker);
@@ -142,6 +149,7 @@ void main() {
         final willTopicBytes = 'will/noretain'.codeUnits;
         final willMsgBytes = 'will-noretain-payload'.codeUnits;
 
+        // dart format off
         final remainingLength = 6 +
             1 +
             1 +
@@ -149,6 +157,7 @@ void main() {
             2 + clientIdBytes.length +
             2 + willTopicBytes.length +
             2 + willMsgBytes.length;
+        // dart format on
 
         final connectPacket = BytesBuilder();
         connectPacket.addByte(0x10); // CONNECT
@@ -191,8 +200,11 @@ void main() {
         await Future<void>.delayed(const Duration(seconds: 2));
         await sub?.cancel();
 
-        expect(received, isNotEmpty,
-            reason: 'Will message should be published on abnormal disconnect');
+        expect(
+          received,
+          isNotEmpty,
+          reason: 'Will message should be published on abnormal disconnect',
+        );
 
         final willMsg = received.first;
         expect(payloadToString(willMsg), 'will-noretain-payload');
@@ -203,10 +215,13 @@ void main() {
         final pubMsg = willMsg.payload as MqttPublishMessage;
         expect(pubMsg.header!.messageType, MqttMessageType.publish);
         // We verify retain=false by checking the header's retain property.
-        expect(pubMsg.header!.retain, false,
-            reason:
-                'Will message should have retain=false as the CONNECT packet '
-                'did not set the will retain flag');
+        expect(
+          pubMsg.header!.retain,
+          false,
+          reason:
+              'Will message should have retain=false as the CONNECT packet '
+              'did not set the will retain flag',
+        );
       } finally {
         await ensureDisconnected(subscriber);
         await stopBroker(broker.broker);
@@ -223,11 +238,9 @@ void main() {
 
       try {
         // First connection: connect with cleanSession=false and subscribe.
-        final clientA = MqttServerClient.withPort(
-            'localhost', clientId, broker.port);
+        final clientA = MqttServerClient.withPort('localhost', clientId, broker.port);
         clientA.logging(on: false);
-        clientA.connectionMessage =
-            MqttConnectMessage().withClientIdentifier(clientId);
+        clientA.connectionMessage = MqttConnectMessage().withClientIdentifier(clientId);
         // Do NOT call startClean() — defaults to cleanSession=false.
 
         await clientA.connect();
@@ -249,8 +262,7 @@ void main() {
         );
 
         await Future<void>.delayed(const Duration(milliseconds: 100));
-        publishMessage(
-            publisher, 'persistent/will', MqttQos.atLeastOnce, 'first-msg');
+        publishMessage(publisher, 'persistent/will', MqttQos.atLeastOnce, 'first-msg');
 
         final received = await receivedFuture;
         expect(received, hasLength(1));
@@ -261,11 +273,9 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 300));
 
         // Reconnect with the same ClientId and cleanSession=false.
-        final clientB = MqttServerClient.withPort(
-            'localhost', clientId, broker.port);
+        final clientB = MqttServerClient.withPort('localhost', clientId, broker.port);
         clientB.logging(on: false);
-        clientB.connectionMessage =
-            MqttConnectMessage().withClientIdentifier(clientId);
+        clientB.connectionMessage = MqttConnectMessage().withClientIdentifier(clientId);
         // Do NOT call startClean() — defaults to cleanSession=false.
 
         await clientB.connect();
@@ -285,17 +295,19 @@ void main() {
         );
 
         await Future<void>.delayed(const Duration(milliseconds: 100));
-        publishMessage(publisher2, 'persistent/will', MqttQos.atLeastOnce,
-            'second-msg');
+        publishMessage(publisher2, 'persistent/will', MqttQos.atLeastOnce, 'second-msg');
 
         final received2 = await receivedFuture2;
 
         // If session persistence works, client B should receive the message
         // because the subscription was preserved across reconnections.
-        expect(received2, isNotEmpty,
-            reason:
-                'Client B should receive the message because the persistent '
-                'session from Client A should have preserved the subscription');
+        expect(
+          received2,
+          isNotEmpty,
+          reason:
+              'Client B should receive the message because the persistent '
+              'session from Client A should have preserved the subscription',
+        );
         expect(payloadToString(received2.first), 'second-msg');
 
         await ensureDisconnected(publisher);

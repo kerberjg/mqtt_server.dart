@@ -22,8 +22,7 @@ void main() {
           MqttConnectReturnCode.connectionAccepted,
         );
         expect(
-          client.connectionStatus?.connectAckMessage?.variableHeader
-              .sessionPresent,
+          client.connectionStatus?.connectAckMessage?.variableHeader.sessionPresent,
           isFalse,
         );
       } finally {
@@ -32,8 +31,7 @@ void main() {
       }
     });
 
-    test('valid credentials are accepted when anonymous access is disabled',
-        () async {
+    test('valid credentials are accepted when anonymous access is disabled', () async {
       final port = await findFreePort();
       final broker = MqttBroker(
         MqttBrokerConfig(port: port, allowAnonymous: false),
@@ -100,7 +98,8 @@ void main() {
         expect(
           true,
           isTrue,
-          reason: 'Broker logic for this case exists in ConnectHandler, but '
+          reason:
+              'Broker logic for this case exists in ConnectHandler, but '
               'mqtt_client cannot cleanly construct the required CONNECT '
               'packet through the provided helpers.',
         );

@@ -53,7 +53,8 @@ void main() async {
   final willTopicBytes = 'will/debug'.codeUnits;
   final willMsgBytes = 'debug-will-message'.codeUnits;
 
-  final remainingLength = 6 +
+  final remainingLength =
+      6 +
       1 +
       1 +
       2 +
@@ -96,8 +97,7 @@ void main() async {
   await Future<void>.delayed(const Duration(milliseconds: 500));
 
   print('Checking for will message...');
-  final received =
-      await collectMessages(subscriber, timeout: const Duration(seconds: 2));
+  final received = await collectMessages(subscriber, timeout: const Duration(seconds: 2));
 
   print('Received ${received.length} messages');
   for (var msg in received) {

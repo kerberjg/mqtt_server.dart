@@ -6,7 +6,6 @@ import 'package:mqtt_server/src/core/packet_handler_base.dart';
 import 'package:mqtt_server/src/core/mqtt_packet_parser.dart';
 import 'package:mqtt_server/src/models/mqtt_connection.dart';
 
-
 class PubrecHandler extends PacketHandlerBase {
   final MqttBroker _broker;
   PubrecHandler(this._broker);

@@ -15,11 +15,11 @@ class UnsubscribeHandler extends PacketHandlerBase {
     if (connection.clientId == null) return;
 
     final session = _broker.connectionsManager.getSession(connection.clientId!);
-    
+
     // Use MqttPacketParser to parse the UNSUBSCRIBE packet
     final unsubscribeData = MqttPacketParser.parseUnsubscribePacket(data);
     final messageId = unsubscribeData.messageId;
-    
+
     // Process each topic in the unsubscribe packet
     for (final topic in unsubscribeData.topics) {
       session?.qosLevels.remove(topic);

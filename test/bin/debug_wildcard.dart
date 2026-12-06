@@ -7,19 +7,19 @@ import 'package:mqtt_server/mqtt_server.dart';
 import 'package:typed_data/typed_data.dart' as typed;
 
 /// Wildcard Topic Matching Debug Script
-/// 
+///
 /// This script is designed to debug and test wildcard topic matching in the MQTT broker.
 /// It subscribes to topics using the '#' wildcard and publishes messages to various topic
 /// levels to verify that wildcard matching works correctly.
-/// 
+///
 /// Use Case:
 /// - Debugging wildcard subscription issues
 /// - Testing topic hierarchy matching
 /// - Verifying multi-level wildcards (#) work as expected
-/// 
+///
 /// Usage:
 ///   dart run bin/debug_wildcard.dart
-/// 
+///
 /// Features:
 /// - Starts an MQTT broker on a random port
 /// - Creates subscriber and publisher clients
@@ -48,18 +48,14 @@ void main() async {
   await Future.delayed(const Duration(milliseconds: 50));
 
   // Create clients
-  final subscriber =
-      MqttServerClient.withPort('localhost', 'test-subscriber', port);
-  final publisher =
-      MqttServerClient.withPort('localhost', 'test-publisher', port);
+  final subscriber = MqttServerClient.withPort('localhost', 'test-subscriber', port);
+  final publisher = MqttServerClient.withPort('localhost', 'test-publisher', port);
 
   subscriber.logging(on: false);
   publisher.logging(on: false);
 
-  final subConnect =
-      MqttConnectMessage().withClientIdentifier('test-subscriber').startClean();
-  final pubConnect =
-      MqttConnectMessage().withClientIdentifier('test-publisher').startClean();
+  final subConnect = MqttConnectMessage().withClientIdentifier('test-subscriber').startClean();
+  final pubConnect = MqttConnectMessage().withClientIdentifier('test-publisher').startClean();
 
   subscriber.connectionMessage = subConnect;
   publisher.connectionMessage = pubConnect;
@@ -80,21 +76,15 @@ void main() async {
   final subscribers = broker.connectionsManager.getSubscribers('sensor');
   print('Subscribers for "sensor": $subscribers');
 
-  final subscribers2 =
-      broker.connectionsManager.getSubscribers('sensor/temperature');
+  final subscribers2 = broker.connectionsManager.getSubscribers('sensor/temperature');
   print('Subscribers for "sensor/temperature": $subscribers2');
 
-  final subscribers3 =
-      broker.connectionsManager.getSubscribers('sensor/temperature/indoor');
+  final subscribers3 = broker.connectionsManager.getSubscribers('sensor/temperature/indoor');
   print('Subscribers for "sensor/temperature/indoor": $subscribers3');
 
   // Test topic matching
   print('\n=== Topic Matching Tests ===');
-  final testTopics = [
-    'sensor',
-    'sensor/temperature',
-    'sensor/temperature/indoor'
-  ];
+  final testTopics = ['sensor', 'sensor/temperature', 'sensor/temperature/indoor'];
   for (final topic in testTopics) {
     final subs = broker.connectionsManager.getSubscribers(topic);
     print('Topic: $topic -> Subscribers: $subs');
@@ -135,8 +125,7 @@ void main() async {
   await Future.delayed(const Duration(milliseconds: 50));
 
   final data3 = typed.Uint8Buffer()..addAll(utf8.encode('two-level-match'));
-  publisher.publishMessage(
-      'sensor/temperature/indoor', MqttQos.atMostOnce, data3);
+  publisher.publishMessage('sensor/temperature/indoor', MqttQos.atMostOnce, data3);
 
   // Wait for messages
   await Future.any([

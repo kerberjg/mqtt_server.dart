@@ -11,7 +11,7 @@ class PingreqHandler extends PacketHandlerBase {
   @override
   Future<void> handle(Uint8List data, MqttConnection connection) async {
     if (connection.clientId == null) return;
-    
+
     final session = _broker.connectionsManager.getSession(connection.clientId);
     if (session == null) return;
 

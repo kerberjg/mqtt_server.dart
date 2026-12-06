@@ -41,8 +41,11 @@ void main() {
           timeout: const Duration(seconds: 2),
         );
 
-        expect(received, isEmpty,
-            reason: 'Will message should NOT be published on clean DISCONNECT');
+        expect(
+          received,
+          isEmpty,
+          reason: 'Will message should NOT be published on clean DISCONNECT',
+        );
       } finally {
         await ensureDisconnected(subscriber);
         await ensureDisconnected(willClient);
@@ -52,8 +55,7 @@ void main() {
 
     // MQTT 3.1.1 §3.3.2.3: Will Message is sent when a connection is closed
     // without sending a DISCONNECT.
-    test('abnormal disconnect (socket close) publishes the will message',
-        () async {
+    test('abnormal disconnect (socket close) publishes the will message', () async {
       final broker = await startBroker(allowAnonymous: true);
       final subscriber = createClient(port: broker.port);
 
@@ -77,7 +79,8 @@ void main() {
 
         // Remaining length = protocolName(6) + level(1) + flags(1) + keepAlive(2)
         //                  + clientId(2+n) + willTopic(2+n) + willMsg(2+n)
-        final remainingLength = 6 +
+        final remainingLength =
+            6 +
             1 +
             1 +
             2 +
@@ -97,8 +100,7 @@ void main() {
         connectPacket.addByte(0x04);
         connectPacket.add(Uint8List.fromList('MQTT'.codeUnits));
         connectPacket.addByte(0x04); // Protocol level 4 (MQTT 3.1.1)
-        connectPacket
-            .addByte(0x06); // Connect flags: clean session(0x02) + will(0x04)
+        connectPacket.addByte(0x06); // Connect flags: clean session(0x02) + will(0x04)
         connectPacket.addByte(0x00); // Keep alive MSB
         connectPacket.addByte(0x3C); // Keep alive LSB (60 seconds)
         // Payload: Client ID
@@ -129,8 +131,11 @@ void main() {
         await Future<void>.delayed(const Duration(seconds: 2));
         await sub?.cancel();
 
-        expect(received, isNotEmpty,
-            reason: 'Will message should be published on abnormal disconnect');
+        expect(
+          received,
+          isNotEmpty,
+          reason: 'Will message should be published on abnormal disconnect',
+        );
         expect(payloadToString(received.first), 'raw-client-died');
       } finally {
         await ensureDisconnected(subscriber);
@@ -140,8 +145,7 @@ void main() {
 
     // MQTT 3.1.1 §3.3.2.3: Will Message is sent when a connection is closed
     // without sending a DISCONNECT.
-    test('will message with retain flag is delivered to subscribers',
-        () async {
+    test('will message with retain flag is delivered to subscribers', () async {
       final broker = await startBroker(allowAnonymous: true);
       final subscriber = createClient(port: broker.port);
 
@@ -159,7 +163,8 @@ void main() {
         final willTopicBytes = 'will/retained'.codeUnits;
         final willMsgBytes = 'retained-will'.codeUnits;
 
-        final remainingLength = 6 +
+        final remainingLength =
+            6 +
             1 +
             1 +
             2 +

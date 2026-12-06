@@ -30,11 +30,10 @@ class MessageManager {
     var messages = _messageStore[clientId];
     if (messages == null || messages.isEmpty) return false;
 
-    if (messages.any((message) =>
-        message.messageId == messageId &&
-        message.state == QosMessageState.pubAckPending)) {
-      var message =
-          messages.firstWhere((message) => message.messageId == messageId);
+    if (messages.any(
+      (message) => message.messageId == messageId && message.state == QosMessageState.pubAckPending,
+    )) {
+      var message = messages.firstWhere((message) => message.messageId == messageId);
       messages.remove(message);
 
       if (messages.isEmpty) {
@@ -52,11 +51,11 @@ class MessageManager {
     var messages = _messageStore[clientId];
     if (messages == null || messages.isEmpty) return false;
 
-    if (messages.any((message) =>
-        message.messageId == messageId &&
-        message.state == QosMessageState.pubCompPending)) {
-      var message =
-          messages.firstWhere((message) => message.messageId == messageId);
+    if (messages.any(
+      (message) =>
+          message.messageId == messageId && message.state == QosMessageState.pubCompPending,
+    )) {
+      var message = messages.firstWhere((message) => message.messageId == messageId);
       messages.remove(message);
 
       if (messages.isEmpty) {
@@ -73,11 +72,10 @@ class MessageManager {
     var messages = _messageStore[clientId];
     if (messages == null || messages.isEmpty) return false;
 
-    if (messages.any((message) =>
-        message.messageId == messageId &&
-        message.state == QosMessageState.pubRecPending)) {
-      var message =
-          messages.firstWhere((message) => message.messageId == messageId);
+    if (messages.any(
+      (message) => message.messageId == messageId && message.state == QosMessageState.pubRecPending,
+    )) {
+      var message = messages.firstWhere((message) => message.messageId == messageId);
       message.state = QosMessageState.pubCompPending;
       return true;
     }
@@ -90,9 +88,9 @@ class MessageManager {
       return false;
     }
 
-    if (!messages.any((message) =>
-        message.messageId == messageId &&
-        message.state == QosMessageState.pubRelPending)) {
+    if (!messages.any(
+      (message) => message.messageId == messageId && message.state == QosMessageState.pubRelPending,
+    )) {
       return false;
     }
 
@@ -113,8 +111,7 @@ class MessageManager {
       // Extract topic length and topic
       final topicLength = ((data[offset] << 8) | data[offset + 1]);
       offset += 2;
-      final topic = utf8.decode(data.sublist(offset, offset + topicLength),
-          allowMalformed: false);
+      final topic = utf8.decode(data.sublist(offset, offset + topicLength), allowMalformed: false);
       offset += topicLength;
 
       // Extract message ID if QoS > 0 (check QoS from the first byte)
@@ -144,16 +141,14 @@ class MessageManager {
   }
 
   /// Stores a retained message for a topic
-  void storeRetainedMessage(
-      String topic, Uint8List payload, int qos, bool retain) {
+  void storeRetainedMessage(String topic, Uint8List payload, int qos, bool retain) {
     if (retain) {
       if (payload.isEmpty) {
         // Empty payload means delete retained message
         _retainedMessages.remove(topic);
       } else {
         // Store the retained message
-        _retainedMessages[topic] =
-            MqttMessage(payload, qos, retain, DateTime.now(), topic: topic);
+        _retainedMessages[topic] = MqttMessage(payload, qos, retain, DateTime.now(), topic: topic);
       }
     }
   }
@@ -323,8 +318,7 @@ class MessageManager {
         }
 
         if (isDuplicate &&
-            _messageStore[clientId]
-                    ?.any((message) => message.messageId == actualMessageId) ==
+            _messageStore[clientId]?.any((message) => message.messageId == actualMessageId) ==
                 true) {
           continue;
         }
@@ -369,16 +363,12 @@ class MessageManager {
       var session = _broker.connectionsManager.getSession(clientId);
       var actualMessageId = 0;
 
-      var effectiveQos =
-          min(retainedMessage.qos, session?.qosLevels[topic] ?? 0);
+      var effectiveQos = min(retainedMessage.qos, session?.qosLevels[topic] ?? 0);
       if (effectiveQos > 0) {
-        actualMessageId =
-            retainedMessage.messageId ?? session?.getNextMessageId() ?? 0;
+        actualMessageId = retainedMessage.messageId ?? session?.getNextMessageId() ?? 0;
       }
 
-      if (_messageStore[clientId]
-              ?.any((message) => message.messageId == actualMessageId) ==
-          true) {
+      if (_messageStore[clientId]?.any((message) => message.messageId == actualMessageId) == true) {
         return;
       }
 
@@ -402,9 +392,10 @@ class MessageManager {
     var willMessage = session.willMessage!;
 
     await sendMessage(
-        topic: session.willTopic!,
-        payload: willMessage.payload,
-        messageQos: willMessage.qos);
+      topic: session.willTopic!,
+      payload: willMessage.payload,
+      messageQos: willMessage.qos,
+    );
   }
 
   /// Extracts message ID from a packet

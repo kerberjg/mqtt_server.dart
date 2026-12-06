@@ -26,7 +26,7 @@ class PubrelHandler extends PacketHandlerBase {
       final pubcompPacket = PacketGenerator.pubcompPacket(messageId);
       await connection.send(pubcompPacket);
     }
-    
+
     session.lastActivity = DateTime.now();
   }
 }

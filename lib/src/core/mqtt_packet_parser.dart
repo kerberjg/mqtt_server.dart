@@ -25,8 +25,9 @@ class MqttPacketParser {
     String? willTopic,
     Uint8List? willMessage,
     String? username,
-    String? password
-  }) parseConnectPacket(Uint8List data) {
+    String? password,
+  })
+  parseConnectPacket(Uint8List data) {
     var offset = 2; // Skip fixed header and remaining length
 
     // Protocol name
@@ -103,14 +104,16 @@ class MqttPacketParser {
       willTopic: willTopic,
       willMessage: willMessage,
       username: username,
-      password: password
+      password: password,
     );
   }
 
   /// Parse a PUBLISH packet and return a record with the extracted values
   /// Returns (topic, payload, qos, messageId, retain, duplicate)
-  static ({String topic, Uint8List payload, int qos, int? messageId, bool retain, bool duplicate}) parsePublishPacket(Uint8List data) {
-    if (data.length < 6) { // Minimum PUBLISH packet is 6 bytes (2 byte header + 2 byte topic length + 2 byte topic name)
+  static ({String topic, Uint8List payload, int qos, int? messageId, bool retain, bool duplicate})
+  parsePublishPacket(Uint8List data) {
+    if (data.length < 6) {
+      // Minimum PUBLISH packet is 6 bytes (2 byte header + 2 byte topic length + 2 byte topic name)
       throw FormatException('Invalid PUBLISH packet: too short');
     }
 
@@ -124,7 +127,7 @@ class MqttPacketParser {
     var multiplier = 1;
     var remainingLength = 0;
     var digit = 0;
-    
+
     do {
       if (offset >= data.length) {
         throw FormatException('Invalid remaining length in PUBLISH packet');
@@ -143,7 +146,7 @@ class MqttPacketParser {
     if (offset + 2 > data.length) {
       throw FormatException('Invalid topic length in PUBLISH packet');
     }
-    
+
     final topicLength = (data[offset] << 8) | data[offset + 1];
     offset += 2;
 
@@ -167,12 +170,21 @@ class MqttPacketParser {
     // Extract payload (only up to the remaining length)
     final payload = data.sublist(offset, offset + (remainingLength - (offset - 1) + 1));
 
-    return (topic: topic, payload: payload, qos: qos, messageId: messageId, retain: retain, duplicate: duplicate);
+    return (
+      topic: topic,
+      payload: payload,
+      qos: qos,
+      messageId: messageId,
+      retain: retain,
+      duplicate: duplicate,
+    );
   }
 
   /// Parse a SUBSCRIBE packet and return a record with the extracted values
   /// Returns (messageId, subscriptions) where subscriptions is a list of (topic, qos) records
-  static ({int messageId, List<({String topic, int qos})> subscriptions}) parseSubscribePacket(Uint8List data) {
+  static ({int messageId, List<({String topic, int qos})> subscriptions}) parseSubscribePacket(
+    Uint8List data,
+  ) {
     var offset = 2; // Skip fixed header and remaining length
 
     // Extract message ID

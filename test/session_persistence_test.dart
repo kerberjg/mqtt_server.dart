@@ -8,19 +8,15 @@ void main() {
   group('Session Persistence (CleanSession=0)', () {
     // MQTT 3.1.1 section 3.1.2.4: Clean Session flag.
 
-    test(
-        'reconnect with same ClientId preserves subscriptions when cleanSession=false',
-        () async {
+    test('reconnect with same ClientId preserves subscriptions when cleanSession=false', () async {
       final broker = await startBroker(allowAnonymous: true);
       const clientId = 'persistent-session-client';
 
       // Create client manually to avoid the helper's startClean() issue.
-      final firstConnection =
-          MqttServerClient.withPort('localhost', clientId, broker.port);
+      final firstConnection = MqttServerClient.withPort('localhost', clientId, broker.port);
       firstConnection.logging(on: false);
       // Do NOT call startClean() — defaults to cleanSession=false.
-      firstConnection.connectionMessage =
-          MqttConnectMessage().withClientIdentifier(clientId);
+      firstConnection.connectionMessage = MqttConnectMessage().withClientIdentifier(clientId);
 
       try {
         // First connection: connect and subscribe.
@@ -38,11 +34,9 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 300));
 
         // Reconnect with the same ClientId and cleanSession=false.
-        final secondConnection =
-            MqttServerClient.withPort('localhost', clientId, broker.port);
+        final secondConnection = MqttServerClient.withPort('localhost', clientId, broker.port);
         secondConnection.logging(on: false);
-        secondConnection.connectionMessage =
-            MqttConnectMessage().withClientIdentifier(clientId);
+        secondConnection.connectionMessage = MqttConnectMessage().withClientIdentifier(clientId);
 
         await secondConnection.connect();
         expect(
@@ -61,8 +55,7 @@ void main() {
         );
 
         await Future<void>.delayed(const Duration(milliseconds: 100));
-        publishMessage(publisher, 'persist/topic', MqttQos.atMostOnce,
-            'persisted-message');
+        publishMessage(publisher, 'persist/topic', MqttQos.atMostOnce, 'persisted-message');
 
         final received = await receivedFuture;
 
@@ -81,8 +74,7 @@ void main() {
       final broker = await startBroker(allowAnonymous: true);
       const clientId = 'clean-session-client';
 
-      final firstConnection =
-          MqttServerClient.withPort('localhost', clientId, broker.port);
+      final firstConnection = MqttServerClient.withPort('localhost', clientId, broker.port);
       firstConnection.logging(on: false);
       firstConnection.connectionMessage =
           MqttConnectMessage().withClientIdentifier(clientId).startClean();
@@ -105,9 +97,8 @@ void main() {
         // Reconnect with the same ClientId and cleanSession=true.
         final secondConnection = MqttServerClient.withPort('localhost', clientId, broker.port);
         secondConnection.logging(on: false);
-        secondConnection.connectionMessage = MqttConnectMessage()
-            .withClientIdentifier(clientId)
-            .startClean();
+        secondConnection.connectionMessage =
+            MqttConnectMessage().withClientIdentifier(clientId).startClean();
 
         await secondConnection.connect();
         expect(
@@ -129,7 +120,11 @@ void main() {
 
         final received = await receivedFuture;
 
-        expect(received, isEmpty, reason: 'Subscription should be discarded with cleanSession=true');
+        expect(
+          received,
+          isEmpty,
+          reason: 'Subscription should be discarded with cleanSession=true',
+        );
 
         await ensureDisconnected(publisher);
         await ensureDisconnected(secondConnection);

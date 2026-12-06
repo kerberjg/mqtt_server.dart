@@ -30,12 +30,14 @@ class SubscribeHandler extends PacketHandlerBase {
 
       session?.qosLevels[topic] = requestedQos;
 
-      _broker.connectionsManager
-          .subscribe(connection.clientId!, topic, requestedQos);
+      _broker.connectionsManager.subscribe(connection.clientId!, topic, requestedQos);
       debugPrint(
-          '[SubscribeHandler.handle] subscribed ${connection.clientId} to $topic with qos=$requestedQos');
-      await _broker.messageManager
-          .sendRetainedMessage(clientId: connection.clientId!, topic: topic);
+        '[SubscribeHandler.handle] subscribed ${connection.clientId} to $topic with qos=$requestedQos',
+      );
+      await _broker.messageManager.sendRetainedMessage(
+        clientId: connection.clientId!,
+        topic: topic,
+      );
     }
 
     final suback = PacketGenerator.subackPacket(messageId, grantedQos);
