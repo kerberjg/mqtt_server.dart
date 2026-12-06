@@ -2,36 +2,34 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:mqtt_client/mqtt_client.dart';
-import '../test/helpers/test_helpers.dart';
+import '../helpers/test_helpers.dart';
 
-/**
- * Last Will and Testament (LWT) Debug Script
- * 
- * This script is designed to debug Last Will and Testament (LWT) functionality
- * in the MQTT broker. It creates a raw socket connection, sends a CONNECT packet
- * with a will message configured, then abruptly closes the connection to verify
- * that the broker properly publishes the will message.
- * 
- * Use Case:
- * - Debugging LWT message delivery
- * - Testing will message configuration
- * - Verifying will message publication on abnormal disconnect
- * - Testing raw protocol implementation
- * 
- * Usage:
- *   dart run bin/debug_will.dart
- * 
- * Features:
- * - Creates a subscriber to receive will messages
- * - Establishes raw socket connection
- * - Manually constructs MQTT CONNECT packet with will message
- * - Abruptly closes connection to trigger will message
- * - Verifies will message delivery to subscriber
- * - Uses MQTT protocol specification for packet construction
- * 
- * Note: This script manually constructs MQTT packets to precisely control
- * the connection behavior and will message configuration.
- */
+/// Last Will and Testament (LWT) Debug Script
+///
+/// This script is designed to debug Last Will and Testament (LWT) functionality
+/// in the MQTT broker. It creates a raw socket connection, sends a CONNECT packet
+/// with a will message configured, then abruptly closes the connection to verify
+/// that the broker properly publishes the will message.
+///
+/// Use Case:
+/// - Debugging LWT message delivery
+/// - Testing will message configuration
+/// - Verifying will message publication on abnormal disconnect
+/// - Testing raw protocol implementation
+///
+/// Usage:
+///   dart run bin/debug_will.dart
+///
+/// Features:
+/// - Creates a subscriber to receive will messages
+/// - Establishes raw socket connection
+/// - Manually constructs MQTT CONNECT packet with will message
+/// - Abruptly closes connection to trigger will message
+/// - Verifies will message delivery to subscriber
+/// - Uses MQTT protocol specification for packet construction
+///
+/// Note: This script manually constructs MQTT packets to precisely control
+/// the connection behavior and will message configuration.
 
 void main() async {
   print('Starting debug test...');

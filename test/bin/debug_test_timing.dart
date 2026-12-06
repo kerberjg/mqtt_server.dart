@@ -6,31 +6,29 @@ import 'package:mqtt_client/mqtt_server_client.dart';
 import 'package:mqtt_server/mqtt_server.dart';
 import 'package:typed_data/typed_data.dart' as typed;
 
-/**
- * Test Timing Debug Script
- * 
- * This script is designed to debug timing-related issues in message delivery,
- * particularly when multiple messages are published in rapid succession. It uses
- * similar timing patterns to actual test cases to reproduce issues that may not
- * appear in normal usage.
- * 
- * Use Case:
- * - Debugging message delivery timing issues
- * - Testing rapid-fire message publishing
- * - Reproducing test-specific timing scenarios
- * - Verifying message queue handling
- * 
- * Usage:
- *   dart run bin/debug_test_timing.dart
- * 
- * Features:
- * - Uses exact timing patterns from test cases
- * - Creates two clients with similar naming to tests
- * - Subscribes before publishing
- * - Publishes 3 messages in rapid succession
- * - Collects messages with test-like timeout behavior
- * - Provides detailed timing information
- */
+/// Test Timing Debug Script
+/// 
+/// This script is designed to debug timing-related issues in message delivery,
+/// particularly when multiple messages are published in rapid succession. It uses
+/// similar timing patterns to actual test cases to reproduce issues that may not
+/// appear in normal usage.
+/// 
+/// Use Case:
+/// - Debugging message delivery timing issues
+/// - Testing rapid-fire message publishing
+/// - Reproducing test-specific timing scenarios
+/// - Verifying message queue handling
+/// 
+/// Usage:
+///   dart run bin/debug_test_timing.dart
+/// 
+/// Features:
+/// - Uses exact timing patterns from test cases
+/// - Creates two clients with similar naming to tests
+/// - Subscribes before publishing
+/// - Publishes 3 messages in rapid succession
+/// - Collects messages with test-like timeout behavior
+/// - Provides detailed timing information
 
 void main() async {
   print('Testing with exact test timing...');
