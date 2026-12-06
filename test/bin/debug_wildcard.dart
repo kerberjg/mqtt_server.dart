@@ -6,29 +6,27 @@ import 'package:mqtt_client/mqtt_server_client.dart';
 import 'package:mqtt_server/mqtt_server.dart';
 import 'package:typed_data/typed_data.dart' as typed;
 
-/**
- * Wildcard Topic Matching Debug Script
- * 
- * This script is designed to debug and test wildcard topic matching in the MQTT broker.
- * It subscribes to topics using the '#' wildcard and publishes messages to various topic
- * levels to verify that wildcard matching works correctly.
- * 
- * Use Case:
- * - Debugging wildcard subscription issues
- * - Testing topic hierarchy matching
- * - Verifying multi-level wildcards (#) work as expected
- * 
- * Usage:
- *   dart run bin/debug_wildcard.dart
- * 
- * Features:
- * - Starts an MQTT broker on a random port
- * - Creates subscriber and publisher clients
- * - Subscribes to 'sensor/#' wildcard
- * - Publishes to 'sensor', 'sensor/temperature', and 'sensor/temperature/indoor'
- * - Collects and displays all received messages
- * - Provides detailed broker state information
- */
+/// Wildcard Topic Matching Debug Script
+/// 
+/// This script is designed to debug and test wildcard topic matching in the MQTT broker.
+/// It subscribes to topics using the '#' wildcard and publishes messages to various topic
+/// levels to verify that wildcard matching works correctly.
+/// 
+/// Use Case:
+/// - Debugging wildcard subscription issues
+/// - Testing topic hierarchy matching
+/// - Verifying multi-level wildcards (#) work as expected
+/// 
+/// Usage:
+///   dart run bin/debug_wildcard.dart
+/// 
+/// Features:
+/// - Starts an MQTT broker on a random port
+/// - Creates subscriber and publisher clients
+/// - Subscribes to 'sensor/#' wildcard
+/// - Publishes to 'sensor', 'sensor/temperature', and 'sensor/temperature/indoor'
+/// - Collects and displays all received messages
+/// - Provides detailed broker state information
 
 void main() async {
   print('Starting debug test for wildcard matching...');
