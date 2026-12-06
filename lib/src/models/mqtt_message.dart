@@ -11,12 +11,19 @@ class MqttMessage {
   final String? topic;
   QosMessageState? state;
   int? messageId;
-  
+
   // Helper method to get base64 encoded payload
   String get encodedPayload => base64Encode(payload);
 
-  MqttMessage(this.payload, this.qos, this.retain, DateTime? time, {this.topic, this.state, this.messageId})
-      : timestamp = time ?? DateTime.now();
+  MqttMessage(
+    this.payload,
+    this.qos,
+    this.retain,
+    DateTime? time, {
+    this.topic,
+    this.state,
+    this.messageId,
+  }) : timestamp = time ?? DateTime.now();
 
   MqttMessage copyWith({
     Uint8List? payload,
@@ -42,7 +49,7 @@ class MqttMessage {
   factory MqttMessage.fromJson(Map<String, dynamic> json) {
     // Convert base64 encoded payload back to Uint8List
     final payload = base64Decode(json['encodedPayload'] as String);
-    
+
     // Parse QosMessageState from string if present
     QosMessageState? state;
     if (json.containsKey('state') && json['state'] != null) {
@@ -52,7 +59,7 @@ class MqttMessage {
         orElse: () => QosMessageState.pending,
       );
     }
-    
+
     return MqttMessage(
       payload,
       json['qos'] as int,
@@ -63,7 +70,7 @@ class MqttMessage {
       messageId: json['messageId'] as int?,
     );
   }
-  
+
   Map<String, dynamic> toJson() {
     return {
       'encodedPayload': encodedPayload,
@@ -75,7 +82,4 @@ class MqttMessage {
       'messageId': messageId,
     };
   }
-
-
- 
 }

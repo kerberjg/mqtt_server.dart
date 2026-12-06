@@ -46,7 +46,7 @@ Future<BrokerHandle> startBroker({int? port, bool allowAnonymous = true}) async 
 
   final broker = MqttBroker(config);
   await broker.start();
-  
+
   // Give the broker a moment to fully initialize
   await Future.delayed(const Duration(milliseconds: 50));
 
@@ -83,8 +83,7 @@ MqttServerClient createClient({
 
   client.logging(on: false);
 
-  final connectMessage = MqttConnectMessage()
-      .withClientIdentifier(id);
+  final connectMessage = MqttConnectMessage().withClientIdentifier(id);
 
   if (cleanSession) {
     connectMessage.startClean();
@@ -142,7 +141,7 @@ Future<void> connectClient(MqttServerClient client) async {
     MqttConnectionState.connected,
     reason: 'Client should be in connected state after connect',
   );
-  
+
   // Give the connection a moment to fully stabilize
   await Future.delayed(const Duration(milliseconds: 50));
 }

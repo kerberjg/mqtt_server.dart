@@ -73,13 +73,13 @@ class MqttBroker {
     try {
       if (config.useSSL) {
         if (config.sslCertPath == null || config.sslKeyPath == null) {
-          throw ArgumentError(
-              'Certificate and private key paths are required for SSL');
+          throw ArgumentError('Certificate and private key paths are required for SSL');
         }
 
-        SecurityContext context = SecurityContext()
-          ..useCertificateChain(config.sslCertPath!)
-          ..usePrivateKey(config.sslKeyPath!);
+        SecurityContext context =
+            SecurityContext()
+              ..useCertificateChain(config.sslCertPath!)
+              ..usePrivateKey(config.sslKeyPath!);
 
         _secureServer = await SecureServerSocket.bind(
           InternetAddress.anyIPv4,
@@ -131,8 +131,7 @@ class MqttBroker {
             final totalLength = packetInfo[0];
             if (buffer.length < totalLength) break;
 
-            final packetData =
-                Uint8List.fromList(buffer.sublist(0, totalLength));
+            final packetData = Uint8List.fromList(buffer.sublist(0, totalLength));
             buffer = buffer.sublist(totalLength);
 
             _packetHandlerRegistry.handlePacket(packetData, connection);
@@ -188,18 +187,22 @@ class MqttBroker {
       final clientId = connection.clientId!;
       // Check if this is a clean DISCONNECT or abnormal disconnect
       debugPrint(
-          '[MqttBroker._disconnectClient](${DateTime.now().toIso8601String()}): clientId=$clientId, isDisposing=${connection.isDisposing}');
+        '[MqttBroker._disconnectClient](${DateTime.now().toIso8601String()}): clientId=$clientId, isDisposing=${connection.isDisposing}',
+      );
       if (!connection.isDisposing) {
         // Abnormal disconnect: publish will message before cleanup
         debugPrint(
-            '[MqttBroker._disconnectClient](${DateTime.now().toIso8601String()}): calling notifyClientDisconnected for $clientId');
+          '[MqttBroker._disconnectClient](${DateTime.now().toIso8601String()}): calling notifyClientDisconnected for $clientId',
+        );
         await messageManager.notifyClientDisconnected(clientId);
         debugPrint(
-            '[MqttBroker._disconnectClient](${DateTime.now().toIso8601String()}): notifyClientDisconnected completed for $clientId');
+          '[MqttBroker._disconnectClient](${DateTime.now().toIso8601String()}): notifyClientDisconnected completed for $clientId',
+        );
       }
       await connectionsManager.disconnectClient(clientId);
       debugPrint(
-          '[MqttBroker._disconnectClient](${DateTime.now().toIso8601String()}): disconnectClient completed for $clientId');
+        '[MqttBroker._disconnectClient](${DateTime.now().toIso8601String()}): disconnectClient completed for $clientId',
+      );
     } else {
       await connection.disconnect();
     }

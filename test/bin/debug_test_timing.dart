@@ -7,21 +7,21 @@ import 'package:mqtt_server/mqtt_server.dart';
 import 'package:typed_data/typed_data.dart' as typed;
 
 /// Test Timing Debug Script
-/// 
+///
 /// This script is designed to debug timing-related issues in message delivery,
 /// particularly when multiple messages are published in rapid succession. It uses
 /// similar timing patterns to actual test cases to reproduce issues that may not
 /// appear in normal usage.
-/// 
+///
 /// Use Case:
 /// - Debugging message delivery timing issues
 /// - Testing rapid-fire message publishing
 /// - Reproducing test-specific timing scenarios
 /// - Verifying message queue handling
-/// 
+///
 /// Usage:
 ///   dart run bin/debug_test_timing.dart
-/// 
+///
 /// Features:
 /// - Uses exact timing patterns from test cases
 /// - Creates two clients with similar naming to tests
@@ -50,18 +50,14 @@ void main() async {
   await Future.delayed(const Duration(milliseconds: 50));
 
   // Create clients with similar naming to test
-  final subscriber =
-      MqttServerClient.withPort('localhost', 'test-client-123', port);
-  final publisher =
-      MqttServerClient.withPort('localhost', 'test-client-456', port);
+  final subscriber = MqttServerClient.withPort('localhost', 'test-client-123', port);
+  final publisher = MqttServerClient.withPort('localhost', 'test-client-456', port);
 
   subscriber.logging(on: false);
   publisher.logging(on: false);
 
-  final subConnect =
-      MqttConnectMessage().withClientIdentifier('test-client-123').startClean();
-  final pubConnect =
-      MqttConnectMessage().withClientIdentifier('test-client-456').startClean();
+  final subConnect = MqttConnectMessage().withClientIdentifier('test-client-123').startClean();
+  final pubConnect = MqttConnectMessage().withClientIdentifier('test-client-456').startClean();
 
   subscriber.connectionMessage = subConnect;
   publisher.connectionMessage = pubConnect;
@@ -133,8 +129,7 @@ void main() async {
   publisher.publishMessage('sensor/temperature', MqttQos.atMostOnce, data2);
 
   final data3 = typed.Uint8Buffer()..addAll(utf8.encode('two-level-match'));
-  publisher.publishMessage(
-      'sensor/temperature/indoor', MqttQos.atMostOnce, data3);
+  publisher.publishMessage('sensor/temperature/indoor', MqttQos.atMostOnce, data3);
 
   // Wait a bit more for messages to arrive
   await Future.delayed(const Duration(seconds: 2));

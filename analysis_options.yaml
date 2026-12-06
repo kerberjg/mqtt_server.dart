@@ -32,5 +32,10 @@ lints:
   - avoid_void_async
   - async_return_with_no_await
 
+linter:
+  rules:
+    - require_trailing_commas
+
 formatter:
-  page_width: 80
+  page_width: 100
+  trailing_commas: preserve

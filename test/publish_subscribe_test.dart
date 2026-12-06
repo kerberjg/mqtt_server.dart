@@ -133,8 +133,7 @@ void main() {
           'fanout',
         );
 
-        final results =
-            await Future.wait<List<MqttReceivedMessage<MqttMessage>>>([
+        final results = await Future.wait<List<MqttReceivedMessage<MqttMessage>>>([
           firstFuture,
           secondFuture,
         ]);

@@ -19,8 +19,12 @@ void main() {
 
         // Publish a retained message before the subscriber connects.
         publishMessage(
-            publisher, 'retained/topic', MqttQos.atMostOnce, 'hello-retained',
-            retained: true);
+          publisher,
+          'retained/topic',
+          MqttQos.atMostOnce,
+          'hello-retained',
+          retained: true,
+        );
 
         // Small delay to ensure the broker has stored the retained message.
         await Future<void>.delayed(const Duration(milliseconds: 200));
@@ -44,8 +48,7 @@ void main() {
       }
     });
 
-    test('empty payload with retain flag clears the retained message',
-        () async {
+    test('empty payload with retain flag clears the retained message', () async {
       final broker = await startBroker(allowAnonymous: true);
       final publisher = createClient(port: broker.port);
       final subscriber = createClient(port: broker.port);
@@ -55,16 +58,13 @@ void main() {
         await connectClient(subscriber);
 
         // First, publish a retained message with a payload.
-        publishMessage(
-            publisher, 'retain/clear', MqttQos.atMostOnce, 'some-data',
-            retained: true);
+        publishMessage(publisher, 'retain/clear', MqttQos.atMostOnce, 'some-data', retained: true);
         await Future<void>.delayed(const Duration(milliseconds: 200));
 
         // Now publish an empty retained message to clear the retained state.
         // MQTT 3.1.1 section 3.3.1.3: A zero-length payload with RETAIN=1
         // means the server should remove the retained message.
-        publishMessage(publisher, 'retain/clear', MqttQos.atMostOnce, '',
-            retained: true);
+        publishMessage(publisher, 'retain/clear', MqttQos.atMostOnce, '', retained: true);
         await Future<void>.delayed(const Duration(milliseconds: 200));
 
         // Subscribe — should NOT receive any message since it was cleared.
@@ -93,11 +93,9 @@ void main() {
         await connectClient(subscriber);
 
         // Publish two retained messages on the same topic.
-        publishMessage(publisher, 'retain/last', MqttQos.atMostOnce, 'first',
-            retained: true);
+        publishMessage(publisher, 'retain/last', MqttQos.atMostOnce, 'first', retained: true);
         await Future<void>.delayed(const Duration(milliseconds: 100));
-        publishMessage(publisher, 'retain/last', MqttQos.atMostOnce, 'second',
-            retained: true);
+        publishMessage(publisher, 'retain/last', MqttQos.atMostOnce, 'second', retained: true);
         await Future<void>.delayed(const Duration(milliseconds: 200));
 
         // Subscribe — should only receive the most recent retained message.
@@ -128,8 +126,12 @@ void main() {
 
         // Publish a retained message with QoS 1.
         publishMessage(
-            publisher, 'retained/qos1', MqttQos.atLeastOnce, 'qos1-retained',
-            retained: true);
+          publisher,
+          'retained/qos1',
+          MqttQos.atLeastOnce,
+          'qos1-retained',
+          retained: true,
+        );
         await Future<void>.delayed(const Duration(milliseconds: 200));
 
         // Subscribe with QoS 1 — the effective QoS is min(publish QoS, sub QoS).

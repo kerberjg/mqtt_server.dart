@@ -6,7 +6,7 @@ repository: https://github.com/salah-taha/dart_mqtt_server
 issue_tracker: https://github.com/salah-taha/dart_mqtt_server/issues
 
 environment:
-  sdk: ^3.0.0
+  sdk: ^3.7.0
 
 dependencies:
   crypto: ^3.0.2

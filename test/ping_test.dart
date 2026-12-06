@@ -13,15 +13,13 @@ void main() {
     test('PINGREQ receives PINGRESP', () async {
       final broker = await startBroker(allowAnonymous: true);
 
-      final client = MqttServerClient.withPort(
-          'localhost', 'ping-test-client', broker.port);
+      final client = MqttServerClient.withPort('localhost', 'ping-test-client', broker.port);
       client.logging(on: false);
 
       // Set a short keep-alive so PINGREQ fires quickly.
       client.keepAlivePeriod = 2;
-      client.connectionMessage = MqttConnectMessage()
-          .withClientIdentifier('ping-test-client')
-          .startClean();
+      client.connectionMessage =
+          MqttConnectMessage().withClientIdentifier('ping-test-client').startClean();
 
       final pongReceived = Completer<void>();
       client.pongCallback = () {
@@ -56,14 +54,12 @@ void main() {
     test('multiple ping cycles are handled correctly', () async {
       final broker = await startBroker(allowAnonymous: true);
 
-      final client = MqttServerClient.withPort(
-          'localhost', 'ping-multi-client', broker.port);
+      final client = MqttServerClient.withPort('localhost', 'ping-multi-client', broker.port);
       client.logging(on: false);
 
       client.keepAlivePeriod = 2;
-      client.connectionMessage = MqttConnectMessage()
-          .withClientIdentifier('ping-multi-client')
-          .startClean();
+      client.connectionMessage =
+          MqttConnectMessage().withClientIdentifier('ping-multi-client').startClean();
 
       var pongCount = 0;
       final twoPongs = Completer<void>();

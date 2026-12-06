@@ -44,7 +44,12 @@ class ConnectionsManager {
     _sessions.remove(clientId);
   }
 
-  void createSession(String clientId, bool cleanSession, [String? willTopic, MqttMessage? willMessage]) {
+  void createSession(
+    String clientId,
+    bool cleanSession, [
+    String? willTopic,
+    MqttMessage? willMessage,
+  ]) {
     if (_sessions.containsKey(clientId) && !cleanSession) {
       return;
     }
@@ -52,7 +57,12 @@ class ConnectionsManager {
     if (oldSession != null) {
       _broker.messageManager.removeClientMessages(clientId);
     }
-    final session = MqttSession(clientId, cleanSession, willTopic: willTopic, willMessage: willMessage);
+    final session = MqttSession(
+      clientId,
+      cleanSession,
+      willTopic: willTopic,
+      willMessage: willMessage,
+    );
     _sessions[clientId] = session;
   }
 
@@ -79,8 +89,6 @@ class ConnectionsManager {
       }
     }
   }
-
-
 
   bool isClientConnected(String clientId) {
     final connection = _connections[clientId];
