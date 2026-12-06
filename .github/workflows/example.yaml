@@ -25,3 +25,4 @@ jobs:
     uses: moonfeather-collective/dart_flutter_ci/.github/workflows/pipeline.yaml@v1
     with:
       path: "example/"
+      skip-publish: true
