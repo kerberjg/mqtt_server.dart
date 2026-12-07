@@ -242,7 +242,7 @@ The MQTT server is organized into several key components:
 ### Core Components
 
 - **MqttBroker** (`lib/src/mqtt_broker.dart`) - Main broker implementation
-- **MqttBrokerConfig** (`lib/src/models/mqtt_broker_config.dart`) - Configuration model
+- **MqttBrokerConfig** (`lib/src/utils/config.dart`) - Configuration model
 - **ConnectionsManager** (`lib/src/core/connections_manager.dart`) - Client connection management
 - **MessageManager** (`lib/src/core/message_manager.dart`) - Message routing and delivery
 

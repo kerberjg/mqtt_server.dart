@@ -32,8 +32,15 @@ class MqttBroker {
     _packetHandlerRegistry = PacketHandlerRegistry(this);
   }
 
+  /// Registers credentials for [username].
+  ///
+  /// [password] may be a plaintext password or an already-hashed value
+  /// (i.e. `sha256:`-prefixed, as produced by [hashPassword]). The stored
+  /// credential always contains the `sha256:`-prefixed hash; passing an
+  /// already-hashed value is idempotent.
   void addCredentials(String username, String password) {
-    _credentials[username] = MqttCredentials(username, password);
+    final stored = password.startsWith(sha256Prefix) ? password : hashPassword(password);
+    _credentials[username] = MqttCredentials(username, stored);
   }
 
   void removeCredentials(String username) {
@@ -44,6 +51,14 @@ class MqttBroker {
     return _credentials;
   }
 
+  /// Authenticates a connection attempt.
+  ///
+  /// [password] may be a plaintext password or an already-hashed value
+  /// (i.e. `sha256:`-prefixed); it is normalized to a `sha256:`-prefixed
+  /// hash and compared against the stored hash. Returns `true` when the
+  /// credentials match, `false` for an unknown [username], a null
+  /// [username]/[password], or a password mismatch. When the broker
+  /// config has `allowAnonymous` enabled, authentication always succeeds.
   bool authenticate(String? username, String? password) {
     if (config.allowAnonymous) return true;
     if (username == null || password == null) return false;
@@ -51,7 +66,7 @@ class MqttBroker {
     final credential = _credentials[username];
     if (credential == null) return false;
 
-    return credential.password == password;
+    return verifyPassword(password, credential.password);
   }
 
   void _startMaintenanceTimer() {
@@ -71,6 +86,11 @@ class MqttBroker {
     }
 
     try {
+      final bindAddress = InternetAddress.tryParse(config.host);
+      if (bindAddress == null) {
+        throw ArgumentError('Invalid host address: ${config.host}');
+      }
+
       if (config.useSSL) {
         if (config.sslCertPath == null || config.sslKeyPath == null) {
           throw ArgumentError('Certificate and private key paths are required for SSL');
@@ -82,22 +102,18 @@ class MqttBroker {
               ..usePrivateKey(config.sslKeyPath!);
 
         _secureServer = await SecureServerSocket.bind(
-          InternetAddress.anyIPv4,
+          bindAddress,
           config.port,
           context,
           shared: true,
         );
-
-        debugPrint('MQTT Broker listening securely on port ${config.port}');
         _secureServer!.listen(_handleConnection);
       } else {
         _server = await ServerSocket.bind(
-          InternetAddress.anyIPv4,
+          bindAddress,
           config.port,
           shared: true,
         );
-
-        debugPrint('MQTT Broker listening on port ${config.port}');
         _server!.listen(_handleConnection);
       }
 
