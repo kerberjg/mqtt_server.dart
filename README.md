@@ -34,6 +34,44 @@ Then run:
 dart pub get
 ```
 
+### Configuration
+
+```yaml
+# Example MQTT broker configuration.
+#
+# Usage: dart run bin/mqtt_server.dart --config config/mqtt_server.yaml
+
+host: 0.0.0.0
+port: 1883
+
+# TLS settings (use_ssl must be true for ssl_cert_path/ssl_key_path to apply)
+use_ssl: false
+ssl_cert_path: certs/server.crt
+ssl_key_path: certs/server.key
+
+# Access control
+allow_anonymous: true
+authentication_required: true
+
+# Intervals (accept shorthand like 1h/30m/90s or ISO-8601 like PT1H)
+session_expiry_interval: 1h
+message_expiry_interval: 5m
+retry_interval: 1m
+
+# Session persistence
+enable_persistence: false
+persistence_path: mqtt_sessions.json
+
+# Credentials.
+# "pass" entries are hashed with SHA256 on load;
+# "sha256" entries must be a sha256-prefixed hex digest.
+credentials:
+  - user: admin
+    pass: secure_password
+  - user: ops
+    sha256: REPLACE_WITH_SHA256_HEX_DIGEST
+```
+
 ### Prerequisites
 
 - Dart SDK 3.0.0 or higher
