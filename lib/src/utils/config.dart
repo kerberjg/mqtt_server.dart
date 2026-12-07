@@ -4,76 +4,128 @@ import 'package:yaml/yaml.dart';
 
 import 'credential_hashing.dart';
 
+// TODO(kerberjg): rewrite this insane behemoth with Crystallis
+
 /// The canonical default configuration instance.
 ///
 /// This is the source of truth for all built-in defaults (host `0.0.0.0`,
 /// port 1883, session expiry 1h, etc.). Use it as the base of merge chains:
 /// `kDefaultConfig.merge(yaml).merge(cli)`.
-const kDefaultConfig = MqttBrokerConfig();
+const kDefaultConfig = MqttBrokerConfig(
+  host: '0.0.0.0',
+  port: 1883,
+  useSSL: false,
+  sslCertPath: null,
+  sslKeyPath: null,
+  allowAnonymous: true,
+  authenticationRequired: true,
+  sessionExpiryInterval: Duration(hours: 1),
+  messageExpiryInterval: Duration(minutes: 5),
+  enablePersistence: false,
+  persistencePath: 'mqtt_sessions.json',
+  retryInterval: Duration(minutes: 1),
+  credentials: <String, String>{},
+);
 
 /// Unified configuration for the MQTT broker.
+///
+/// Fields are stored as nullable: a `null` value means "unset". Public
+/// getters fall back to the corresponding value in [kDefaultConfig] when a
+/// field is unset, so reading a getter always yields a meaningful value.
+/// [merge] and [copyWith] only consider explicitly-set (non-null) fields,
+/// so unset fields are never clobbered by defaults during merge chains.
 ///
 /// Credential values in [credentials] are always stored as sha256 hashes;
 /// plaintext passwords are hashed on load (see [loadYamlConfig]).
 class MqttBrokerConfig {
+  final String? _host;
+  final int? _port;
+  final bool? _useSSL;
+  final String? _sslCertPath;
+  final String? _sslKeyPath;
+  final bool? _allowAnonymous;
+  final bool? _authenticationRequired;
+  final Duration? _sessionExpiryInterval;
+  final Duration? _messageExpiryInterval;
+  final bool? _enablePersistence;
+  final String? _persistencePath;
+  final Duration? _retryInterval;
+  final Map<String, String>? _credentials;
+
   /// Bind host. Defaults to `'0.0.0.0'`.
-  final String host;
+  String get host => _host ?? kDefaultConfig._host!;
 
   /// Bind port. Defaults to 1883.
-  final int port;
+  int get port => _port ?? kDefaultConfig._port!;
 
   /// Whether SSL/TLS is enabled. Defaults to false.
-  final bool useSSL;
+  bool get useSSL => _useSSL ?? kDefaultConfig._useSSL!;
 
   /// Path to the SSL certificate file (required when SSL is enabled).
-  final String? sslCertPath;
+  String? get sslCertPath => _sslCertPath ?? kDefaultConfig._sslCertPath;
 
   /// Path to the SSL key file (required when SSL is enabled).
-  final String? sslKeyPath;
+  String? get sslKeyPath => _sslKeyPath ?? kDefaultConfig._sslKeyPath;
 
   /// Whether anonymous connections are allowed. Defaults to true.
-  final bool allowAnonymous;
-
-  /// Session expiry interval. Defaults to one hour.
-  final Duration sessionExpiryInterval;
-
-  /// Message expiry interval. Defaults to five minutes.
-  final Duration messageExpiryInterval;
-
-  /// Whether session persistence is enabled. Defaults to false.
-  final bool enablePersistence;
+  bool get allowAnonymous => _allowAnonymous ?? kDefaultConfig._allowAnonymous!;
 
   /// Whether authentication is required. Defaults to true.
-  final bool authenticationRequired;
+  bool get authenticationRequired =>
+      _authenticationRequired ?? kDefaultConfig._authenticationRequired!;
+
+  /// Session expiry interval. Defaults to one hour.
+  Duration get sessionExpiryInterval =>
+      _sessionExpiryInterval ?? kDefaultConfig._sessionExpiryInterval!;
+
+  /// Message expiry interval. Defaults to five minutes.
+  Duration get messageExpiryInterval =>
+      _messageExpiryInterval ?? kDefaultConfig._messageExpiryInterval!;
+
+  /// Whether session persistence is enabled. Defaults to false.
+  bool get enablePersistence => _enablePersistence ?? kDefaultConfig._enablePersistence!;
 
   /// Path to the session persistence file.
   /// Defaults to `'mqtt_sessions.json'`.
-  final String persistencePath;
+  String get persistencePath => _persistencePath ?? kDefaultConfig._persistencePath!;
 
   /// Retry interval for pending messages. Defaults to one minute.
-  final Duration retryInterval;
+  Duration get retryInterval => _retryInterval ?? kDefaultConfig._retryInterval!;
 
   /// Credentials map keyed by username. Values are ALWAYS stored as
   /// `sha256:`-prefixed hashes (plaintext passwords are hashed on load).
   /// Defaults to an empty map.
-  final Map<String, String> credentials;
+  Map<String, String> get credentials => _credentials ?? kDefaultConfig._credentials!;
 
   const MqttBrokerConfig({
-    this.host = '0.0.0.0',
-    this.port = 1883,
-    this.useSSL = false,
-    this.sslCertPath,
-    this.sslKeyPath,
-    this.allowAnonymous = true,
-    this.sessionExpiryInterval = const Duration(hours: 1),
-    this.messageExpiryInterval = const Duration(minutes: 5),
-    this.enablePersistence = false,
-    this.authenticationRequired = true,
-    this.persistencePath = 'mqtt_sessions.json',
-    this.retryInterval = const Duration(minutes: 1),
-    this.credentials = const {},
-  }) : assert(
-         useSSL == false || (sslCertPath != null && sslKeyPath != null),
+    String? host,
+    int? port,
+    bool? useSSL,
+    String? sslCertPath,
+    String? sslKeyPath,
+    bool? allowAnonymous,
+    bool? authenticationRequired,
+    Duration? sessionExpiryInterval,
+    Duration? messageExpiryInterval,
+    bool? enablePersistence,
+    String? persistencePath,
+    Duration? retryInterval,
+    Map<String, String>? credentials,
+  }) : _host = host,
+       _port = port,
+       _useSSL = useSSL,
+       _sslCertPath = sslCertPath,
+       _sslKeyPath = sslKeyPath,
+       _allowAnonymous = allowAnonymous,
+       _authenticationRequired = authenticationRequired,
+       _sessionExpiryInterval = sessionExpiryInterval,
+       _messageExpiryInterval = messageExpiryInterval,
+       _enablePersistence = enablePersistence,
+       _persistencePath = persistencePath,
+       _retryInterval = retryInterval,
+       _credentials = credentials,
+       assert(
+         useSSL != true || (sslCertPath != null && sslKeyPath != null),
          'SSL requires both certificate and key',
        );
 
@@ -81,32 +133,34 @@ class MqttBrokerConfig {
   /// unset (null) fields in [other] keep this config's values. Credentials
   /// maps are merged key-by-key with [other] winning per key.
   ///
+  /// Per-field decisions use [other]'s real (nullable) fields, so unset
+  /// fields in [other] never clobber this config's values with defaults.
+  ///
   /// Returns `this` when [other] is null, so chains like
   /// `const MqttBrokerConfig().merge(yaml).merge(cli)` work naturally.
   MqttBrokerConfig merge(MqttBrokerConfig? other) {
     if (other == null) return this;
     return MqttBrokerConfig(
-      host: other.host,
-      port: other.port,
-      useSSL: other.useSSL,
-      sslCertPath: other.sslCertPath ?? sslCertPath,
-      sslKeyPath: other.sslKeyPath ?? sslKeyPath,
-      allowAnonymous: other.allowAnonymous,
-      authenticationRequired: other.authenticationRequired,
-      sessionExpiryInterval: other.sessionExpiryInterval,
-      messageExpiryInterval: other.messageExpiryInterval,
-      enablePersistence: other.enablePersistence,
-      persistencePath: other.persistencePath,
-      retryInterval: other.retryInterval,
-      credentials: {...credentials, ...other.credentials},
+      host: other._host ?? _host,
+      port: other._port ?? _port,
+      useSSL: other._useSSL ?? _useSSL,
+      sslCertPath: other._sslCertPath ?? _sslCertPath,
+      sslKeyPath: other._sslKeyPath ?? _sslKeyPath,
+      allowAnonymous: other._allowAnonymous ?? _allowAnonymous,
+      authenticationRequired: other._authenticationRequired ?? _authenticationRequired,
+      sessionExpiryInterval: other._sessionExpiryInterval ?? _sessionExpiryInterval,
+      messageExpiryInterval: other._messageExpiryInterval ?? _messageExpiryInterval,
+      enablePersistence: other._enablePersistence ?? _enablePersistence,
+      persistencePath: other._persistencePath ?? _persistencePath,
+      retryInterval: other._retryInterval ?? _retryInterval,
+      credentials: {...?_credentials, ...?other._credentials},
     );
   }
 
   /// Creates a copy of this config with the given fields replaced.
   ///
-  /// A `null` argument means "leave unchanged" (fields that are never
-  /// legitimately null, such as [MqttBrokerConfig.port], cannot be
-  /// explicitly unset via this method).
+  /// A `null` argument means "leave unchanged": unset fields keep falling
+  /// through to [kDefaultConfig] via the getters.
   MqttBrokerConfig copyWith({
     String? host,
     int? port,
@@ -123,19 +177,19 @@ class MqttBrokerConfig {
     Map<String, String>? credentials,
   }) {
     return MqttBrokerConfig(
-      host: host ?? this.host,
-      port: port ?? this.port,
-      useSSL: useSSL ?? this.useSSL,
-      sslCertPath: sslCertPath ?? this.sslCertPath,
-      sslKeyPath: sslKeyPath ?? this.sslKeyPath,
-      allowAnonymous: allowAnonymous ?? this.allowAnonymous,
-      authenticationRequired: authenticationRequired ?? this.authenticationRequired,
-      sessionExpiryInterval: sessionExpiryInterval ?? this.sessionExpiryInterval,
-      messageExpiryInterval: messageExpiryInterval ?? this.messageExpiryInterval,
-      enablePersistence: enablePersistence ?? this.enablePersistence,
-      persistencePath: persistencePath ?? this.persistencePath,
-      retryInterval: retryInterval ?? this.retryInterval,
-      credentials: credentials ?? this.credentials,
+      host: host ?? _host,
+      port: port ?? _port,
+      useSSL: useSSL ?? _useSSL,
+      sslCertPath: sslCertPath ?? _sslCertPath,
+      sslKeyPath: sslKeyPath ?? _sslKeyPath,
+      allowAnonymous: allowAnonymous ?? _allowAnonymous,
+      authenticationRequired: authenticationRequired ?? _authenticationRequired,
+      sessionExpiryInterval: sessionExpiryInterval ?? _sessionExpiryInterval,
+      messageExpiryInterval: messageExpiryInterval ?? _messageExpiryInterval,
+      enablePersistence: enablePersistence ?? _enablePersistence,
+      persistencePath: persistencePath ?? _persistencePath,
+      retryInterval: retryInterval ?? _retryInterval,
+      credentials: credentials ?? _credentials,
     );
   }
 }
