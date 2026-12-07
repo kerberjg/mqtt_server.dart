@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:mqtt_client/mqtt_client.dart';
 import 'package:test/test.dart';
 
+import 'helpers/packet_builders.dart';
 import 'helpers/test_helpers.dart';
 
 void main() {
@@ -72,51 +72,14 @@ void main() {
         // the socket close and publishes the will message.
         final socket = await Socket.connect('localhost', broker.port);
 
-        final clientId = 'raw-will-client';
-        final clientIdBytes = clientId.codeUnits;
-        final willTopicBytes = 'will/abnormal'.codeUnits;
-        final willMsgBytes = 'raw-client-died'.codeUnits;
+        final connectPacket = buildConnectPacket(
+          clientId: 'raw-will-client',
+          willFlag: true,
+          willTopic: 'will/abnormal',
+          willMessage: 'raw-client-died',
+        );
 
-        // Remaining length = protocolName(6) + level(1) + flags(1) + keepAlive(2)
-        //                  + clientId(2+n) + willTopic(2+n) + willMsg(2+n)
-        final remainingLength =
-            6 +
-            1 +
-            1 +
-            2 +
-            2 +
-            clientIdBytes.length +
-            2 +
-            willTopicBytes.length +
-            2 +
-            willMsgBytes.length;
-
-        final connectPacket = BytesBuilder();
-        // Fixed header
-        connectPacket.addByte(0x10); // CONNECT, no flags
-        connectPacket.addByte(remainingLength);
-        // Variable header: protocol name "MQTT"
-        connectPacket.addByte(0x00);
-        connectPacket.addByte(0x04);
-        connectPacket.add(Uint8List.fromList('MQTT'.codeUnits));
-        connectPacket.addByte(0x04); // Protocol level 4 (MQTT 3.1.1)
-        connectPacket.addByte(0x06); // Connect flags: clean session(0x02) + will(0x04)
-        connectPacket.addByte(0x00); // Keep alive MSB
-        connectPacket.addByte(0x3C); // Keep alive LSB (60 seconds)
-        // Payload: Client ID
-        connectPacket.addByte((clientIdBytes.length >> 8) & 0xFF);
-        connectPacket.addByte(clientIdBytes.length & 0xFF);
-        connectPacket.add(Uint8List.fromList(clientIdBytes));
-        // Will topic
-        connectPacket.addByte((willTopicBytes.length >> 8) & 0xFF);
-        connectPacket.addByte(willTopicBytes.length & 0xFF);
-        connectPacket.add(Uint8List.fromList(willTopicBytes));
-        // Will message
-        connectPacket.addByte((willMsgBytes.length >> 8) & 0xFF);
-        connectPacket.addByte(willMsgBytes.length & 0xFF);
-        connectPacket.add(Uint8List.fromList(willMsgBytes));
-
-        socket.add(connectPacket.toBytes());
+        socket.add(connectPacket);
         await socket.flush();
 
         // Start collecting messages BEFORE triggering the will.
@@ -158,44 +121,14 @@ void main() {
         // close to trigger will message publication.
         final socket = await Socket.connect('localhost', broker.port);
 
-        final clientId = 'raw-will-retain-client';
-        final clientIdBytes = clientId.codeUnits;
-        final willTopicBytes = 'will/retained'.codeUnits;
-        final willMsgBytes = 'retained-will'.codeUnits;
+        final connectPacket = buildConnectPacket(
+          clientId: 'raw-will-retain-client',
+          willFlag: true,
+          willTopic: 'will/retained',
+          willMessage: 'retained-will',
+        );
 
-        final remainingLength =
-            6 +
-            1 +
-            1 +
-            2 +
-            2 +
-            clientIdBytes.length +
-            2 +
-            willTopicBytes.length +
-            2 +
-            willMsgBytes.length;
-
-        final connectPacket = BytesBuilder();
-        connectPacket.addByte(0x10);
-        connectPacket.addByte(remainingLength);
-        connectPacket.addByte(0x00);
-        connectPacket.addByte(0x04);
-        connectPacket.add(Uint8List.fromList('MQTT'.codeUnits));
-        connectPacket.addByte(0x04);
-        connectPacket.addByte(0x06); // clean session + will
-        connectPacket.addByte(0x00);
-        connectPacket.addByte(0x3C);
-        connectPacket.addByte((clientIdBytes.length >> 8) & 0xFF);
-        connectPacket.addByte(clientIdBytes.length & 0xFF);
-        connectPacket.add(Uint8List.fromList(clientIdBytes));
-        connectPacket.addByte((willTopicBytes.length >> 8) & 0xFF);
-        connectPacket.addByte(willTopicBytes.length & 0xFF);
-        connectPacket.add(Uint8List.fromList(willTopicBytes));
-        connectPacket.addByte((willMsgBytes.length >> 8) & 0xFF);
-        connectPacket.addByte(willMsgBytes.length & 0xFF);
-        connectPacket.add(Uint8List.fromList(willMsgBytes));
-
-        socket.add(connectPacket.toBytes());
+        socket.add(connectPacket);
         await socket.flush();
 
         // Start collecting messages BEFORE triggering the will.
