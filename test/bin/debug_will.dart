@@ -60,17 +60,30 @@ void main() async {
 
   await Future<void>.delayed(const Duration(milliseconds: 300));
 
-  print('Closing socket abruptly...');
-  await socket.close();
+  // Attach the message collector BEFORE closing the socket: `updates` is a
+  // broadcast stream, so the will PUBLISH flushed ~10ms after the socket
+  // close would otherwise be dropped and the script would report 0 messages.
+  final received = <MqttReceivedMessage<MqttMessage>>[];
+  final subscription = subscriber.updates?.listen(
+    (msgs) => received.addAll(msgs),
+  );
 
-  await Future<void>.delayed(const Duration(milliseconds: 500));
+  print('Closing client socket...');
+  socket.destroy();
 
   print('Checking for will message...');
-  final received = await collectMessages(subscriber, timeout: const Duration(seconds: 2));
+
+  // Wait for the will message to arrive, up to 2 seconds.
+  await Future<void>.delayed(const Duration(seconds: 2));
+  await subscription?.cancel();
 
   print('Received ${received.length} messages');
   for (var msg in received) {
     print('  - ${msg.topic}');
+  }
+
+  if (received.isEmpty) {
+    exit(1);
   }
 
   await ensureDisconnected(subscriber);
