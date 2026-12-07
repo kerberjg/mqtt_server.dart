@@ -342,4 +342,27 @@ credentials:
       expect(result.config.credentials['alice'], isNot(contains('hunter2')));
     });
   });
+
+  group('CLI smoke test', () {
+    test('dart run bin/mqtt_server.dart --help exits 0', () async {
+      // Robust in restricted environments: if the `dart` executable cannot
+      // be started at all, skip with a clear message instead of failing.
+      ProcessResult processResult;
+      try {
+        processResult = await Process.run(
+          'dart',
+          ['run', 'bin/mqtt_server.dart', '--help'],
+          runInShell: false,
+        );
+      } on ProcessException catch (e) {
+        markTestSkipped(
+          'dart executable not available in this environment (${e.message})',
+        );
+        return;
+      }
+
+      expect(processResult.exitCode, 0, reason: 'stderr: ${processResult.stderr}');
+      expect(processResult.stdout, contains('usage'));
+    }, timeout: const Timeout(Duration(minutes: 2)));
+  });
 }
