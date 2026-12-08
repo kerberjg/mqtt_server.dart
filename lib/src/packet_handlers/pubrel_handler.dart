@@ -20,7 +20,10 @@ class PubrelHandler extends PacketHandlerBase {
 
     // Use MqttPacketParser to parse the PUBREL packet
     final messageId = MqttPacketParser.parseMessageIdPacket(data);
-    var messageExisting = _broker.messageManager.incomingPubRel(messageId, connection.clientId!);
+    var messageExisting = await _broker.messageManager.incomingPubRel(
+      messageId,
+      connection.clientId!,
+    );
 
     if (messageExisting) {
       final pubcompPacket = PacketGenerator.pubcompPacket(messageId);

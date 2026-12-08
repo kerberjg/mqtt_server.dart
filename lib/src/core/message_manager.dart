@@ -26,7 +26,7 @@ class MessageManager {
   // Getters for message stores
   Map<String, MqttMessage> get retainedMessages => _retainedMessages;
 
-  bool incomingPubAck(int messageId, String clientId) {
+  Future<bool> incomingPubAck(int messageId, String clientId) async {
     var messages = _messageStore[clientId];
     if (messages == null || messages.isEmpty) return false;
 
@@ -40,14 +40,14 @@ class MessageManager {
         _messageStore.remove(clientId);
       }
 
-      processQueuedMessages(clientId);
+      await processQueuedMessages(clientId);
       return true;
     }
 
     return false;
   }
 
-  bool incomingPubComp(int messageId, String clientId) {
+  Future<bool> incomingPubComp(int messageId, String clientId) async {
     var messages = _messageStore[clientId];
     if (messages == null || messages.isEmpty) return false;
 
@@ -62,7 +62,7 @@ class MessageManager {
         _messageStore.remove(clientId);
       }
 
-      processQueuedMessages(clientId);
+      await processQueuedMessages(clientId);
       return true;
     }
     return false;
@@ -82,7 +82,7 @@ class MessageManager {
     return false;
   }
 
-  bool incomingPubRel(int messageId, String clientId) {
+  Future<bool> incomingPubRel(int messageId, String clientId) async {
     var messages = _qos2Store[clientId];
     if (messages == null || messages.isEmpty) {
       return false;
@@ -244,14 +244,14 @@ class MessageManager {
       // message right away. For QoS 1/2 (messages stay in queue pending ACK),
       // use retryInterval to avoid duplicate sends.
       if (queuedEntries.isNotEmpty) {
-        Future.delayed(_broker.config.retryInterval, () {
-          processQueuedMessages(clientId);
+        Future.delayed(_broker.config.retryInterval, () async {
+          await processQueuedMessages(clientId);
         });
       }
     } catch (e) {
       // In case of errors, schedule a retry
-      Future.delayed(_broker.config.retryInterval, () {
-        processQueuedMessages(clientId);
+      Future.delayed(_broker.config.retryInterval, () async {
+        await processQueuedMessages(clientId);
       });
     } finally {
       // Safely complete and remove the lock only if it's still the active one

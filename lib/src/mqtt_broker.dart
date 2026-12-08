@@ -22,7 +22,6 @@ class MqttBroker {
 
   ServerSocket? _server;
   SecureServerSocket? _secureServer;
-  Timer? _maintenanceTimer;
   bool _isRunning = false;
 
   MqttBroker([MqttBrokerConfig? brokerConfig]) {
@@ -32,53 +31,9 @@ class MqttBroker {
     _packetHandlerRegistry = PacketHandlerRegistry(this);
   }
 
-  /// Registers credentials for [username].
-  ///
-  /// [password] may be a plaintext password or an already-hashed value
-  /// (i.e. `sha256:`-prefixed, as produced by [hashPassword]). The stored
-  /// credential always contains the `sha256:`-prefixed hash; passing an
-  /// already-hashed value is idempotent.
-  void addCredentials(String username, String password) {
-    final stored = password.startsWith(sha256Prefix) ? password : hashPassword(password);
-    _credentials[username] = MqttCredentials(username, stored);
-  }
-
-  void removeCredentials(String username) {
-    _credentials.remove(username);
-  }
-
-  Map<String, MqttCredentials> getCredentials() {
-    return _credentials;
-  }
-
-  /// Authenticates a connection attempt.
-  ///
-  /// [password] may be a plaintext password or an already-hashed value
-  /// (i.e. `sha256:`-prefixed); it is normalized to a `sha256:`-prefixed
-  /// hash and compared against the stored hash. Returns `true` when the
-  /// credentials match, `false` for an unknown [username], a null
-  /// [username]/[password], or a password mismatch. When the broker
-  /// config has `allowAnonymous` enabled, authentication always succeeds.
-  bool authenticate(String? username, String? password) {
-    if (config.allowAnonymous) return true;
-    if (username == null || password == null) return false;
-
-    final credential = _credentials[username];
-    if (credential == null) return false;
-
-    return verifyPassword(password, credential.password);
-  }
-
-  void _startMaintenanceTimer() {
-    _maintenanceTimer = Timer.periodic(Duration(seconds: 60), (_) {
-      _performMaintenance();
-    });
-  }
-
-  void _performMaintenance() {
-    performMaintenance();
-    savePersistentSessions();
-  }
+  /*
+   *  Broker Lifecycle
+   */
 
   Future<void> start() async {
     if (_isRunning) {
@@ -127,6 +82,31 @@ class MqttBroker {
     }
   }
 
+  Future<void> stop() async {
+    if (!_isRunning) return;
+    _isRunning = false;
+
+    await _stopMaintenance();
+    await connectionsManager.dispose(config.enablePersistence);
+    await savePersistentSessions();
+
+    // await _server?.drain();
+    // await _secureServer?.drain();
+
+    final tasks = <Future>[
+      if (_server != null) _server!.close(),
+      if (_secureServer != null) _secureServer!.close(),
+    ];
+    await Future.wait(tasks);
+
+    _isRunning = false;
+    debugPrint('MQTT Broker stopped');
+  }
+
+  /*
+   *  Connection handling
+   */
+
   void _handleConnection(Socket socket) {
     final connection = MqttConnection(socket);
     _setupClientHandlers(connection);
@@ -136,7 +116,7 @@ class MqttBroker {
     var buffer = <int>[];
 
     connection.setCallbacks(
-      onData: (data) {
+      onData: (data) async {
         try {
           buffer.addAll(data);
 
@@ -150,13 +130,13 @@ class MqttBroker {
             final packetData = Uint8List.fromList(buffer.sublist(0, totalLength));
             buffer = buffer.sublist(totalLength);
 
-            _packetHandlerRegistry.handlePacket(packetData, connection);
+            await _packetHandlerRegistry.handlePacket(packetData, connection);
           }
         } catch (e, stackTrace) {
           debugPrint('Error processing data: $e');
           debugPrint('Stack trace: $stackTrace');
           buffer.clear(); // Clear buffer on error
-          _disconnectClient(connection);
+          await _disconnectClient(connection);
         }
       },
       onDisconnect: () async {
@@ -224,12 +204,13 @@ class MqttBroker {
     }
   }
 
-  void performMaintenance() {
-    // Clean up expired messages
-    messageManager.cleanupExpiredMessages(config.messageExpiryInterval);
-    // Clean up expired sessions
-    connectionsManager.cleanupExpiredSessions(config.sessionExpiryInterval);
-  }
+  /*
+   * Persistent session management
+   *
+   * The following methods handle saving and loading persistent sessions
+   * to and from the file system. Persistent sessions are those with
+   * cleanSession set to false.
+   */
 
   Future<void> savePersistentSessions() async {
     try {
@@ -301,20 +282,95 @@ class MqttBroker {
     } catch (_) {}
   }
 
-  Future<void> stop() async {
-    if (!_isRunning) return;
-    _isRunning = false;
+  /*
+   *  Authentication
+   */
 
+  /// Registers credentials for [username].
+  ///
+  /// [password] may be a plaintext password or an already-hashed value
+  /// (i.e. `sha256:`-prefixed, as produced by [hashPassword]). The stored
+  /// credential always contains the `sha256:`-prefixed hash; passing an
+  /// already-hashed value is idempotent.
+  void addCredentials(String username, String password) {
+    final stored = password.startsWith(sha256Prefix) ? password : hashPassword(password);
+    _credentials[username] = MqttCredentials(username, stored);
+  }
+
+  void removeCredentials(String username) {
+    _credentials.remove(username);
+  }
+
+  Map<String, MqttCredentials> getCredentials() {
+    return _credentials;
+  }
+
+  /// Authenticates a connection attempt.
+  ///
+  /// [password] may be a plaintext password or an already-hashed value
+  /// (i.e. `sha256:`-prefixed); it is normalized to a `sha256:`-prefixed
+  /// hash and compared against the stored hash. Returns `true` when the
+  /// credentials match, `false` for an unknown [username], a null
+  /// [username]/[password], or a password mismatch. When the broker
+  /// config has `allowAnonymous` enabled, authentication always succeeds.
+  bool authenticate(String? username, String? password) {
+    if (config.allowAnonymous) return true;
+    if (username == null || password == null) return false;
+
+    final credential = _credentials[username];
+    if (credential == null) return false;
+
+    return verifyPassword(password, credential.password);
+  }
+
+  /*
+   *  Maintenance
+   */
+  // TODO(kerberjg): Maintenance should be delegated to a better system for task handling
+  Timer? _maintenanceTimer;
+
+  /// flag signaling whether the maintenance is currently being performed.
+  bool _isMaintenanceRunning = false;
+  Completer<void>? _maintenanceCompleter;
+
+  void _startMaintenanceTimer() {
+    _maintenanceTimer = Timer.periodic(Duration(seconds: 60), (_) async {
+      await _performMaintenance();
+    });
+  }
+
+  Future<void> _performMaintenance() async {
+    if (_isMaintenanceRunning) {
+      debugPrint('Maintenance is already running');
+      return;
+    }
+    _isMaintenanceRunning = true;
+    _maintenanceCompleter ??= Completer<void>();
+
+    try {
+      performMaintenance();
+      await savePersistentSessions();
+    } finally {
+      _isMaintenanceRunning = false;
+      _maintenanceCompleter?.complete();
+      _maintenanceCompleter = null;
+    }
+  }
+
+  void performMaintenance() {
+    // Clean up expired messages
+    messageManager.cleanupExpiredMessages(config.messageExpiryInterval);
+    // Clean up expired sessions
+    connectionsManager.cleanupExpiredSessions(config.sessionExpiryInterval);
+  }
+
+  Future<void> _stopMaintenance() async {
     _maintenanceTimer?.cancel();
-    final tasks = <Future>[
-      if (_server != null) _server!.close(),
-      if (_secureServer != null) _secureServer!.close(),
-    ];
-    await Future.wait(tasks);
-    await connectionsManager.dispose(config.enablePersistence);
-    await savePersistentSessions();
-
-    _isRunning = false;
-    debugPrint('MQTT Broker stopped');
+    _maintenanceTimer = null;
+    if (_isMaintenanceRunning) {
+      debugPrint('Waiting for ongoing maintenance to complete...');
+      await _maintenanceCompleter?.future;
+      debugPrint('Maintenance completed!');
+    }
   }
 }
