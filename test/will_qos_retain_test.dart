@@ -1,10 +1,10 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:mqtt_client/mqtt_client.dart';
 import 'package:mqtt_client/mqtt_server_client.dart';
 import 'package:test/test.dart';
 
+import 'helpers/packet_builders.dart';
 import 'helpers/test_helpers.dart';
 
 void main() {
@@ -25,68 +25,20 @@ void main() {
 
         // Subscribe to the will topic before the will client connects.
         subscriber.subscribe('will/qos1', MqttQos.atLeastOnce);
-        await Future<void>.delayed(const Duration(milliseconds: 100));
 
         // Build a raw CONNECT packet with will QoS=1 (flags: will flag + QoS bits).
-        // Connect flags byte layout (MQTT 3.1.1):
-        //   bit 7: Username flag
-        //   bit 6: Password flag
-        //   bit 5: Will Retain
-        //   bits 4-3: Will QoS (00=QoS0, 01=QoS1, 10=QoS2)
-        //   bit 2: Will Flag
-        //   bit 1: Clean Session
-        //   bit 0: Reserved
-        // For QoS=1 + Will Flag + Clean Session: 0x04 | 0x02 = 0x06
-        // QoS=1 is encoded as 0x40 in the flags byte (bit 6-5 = 01 for QoS 1)
-        final clientId = 'raw-will-qos1';
-        final clientIdBytes = clientId.codeUnits;
-        final willTopicBytes = 'will/qos1'.codeUnits;
-        final willMsgBytes = 'will-qos1-payload'.codeUnits;
-
-        // dart format off
-        final remainingLength = 6 + // protocol name
-            1 + // protocol level
-            1 + // connect flags
-            2 + // keep alive
-            2 + clientIdBytes.length + // client id
-            2 + willTopicBytes.length + // will topic
-            2 + willMsgBytes.length; // will message
-        // dart format on
-
-        final connectPacket = BytesBuilder();
-        connectPacket.addByte(0x10); // CONNECT
-        connectPacket.addByte(remainingLength);
-        // Variable header
-        connectPacket.addByte(0x00);
-        connectPacket.addByte(0x04);
-        connectPacket.add(Uint8List.fromList('MQTT'.codeUnits));
-        connectPacket.addByte(0x04); // Protocol level 4 (MQTT 3.1.1)
-
-        // Connect flags: Will QoS in bits 4-3, Will Flag in bit 2, Clean Session in bit 1.
-        // For QoS=1: bits 4-3 = 01 = 0x08
-        // So flags = 0x08 (QoS1) | 0x04 (Will) | 0x02 (Clean Session) = 0x0E
-        connectPacket.addByte(0x0E); // Will QoS=1 + Will flag + Clean session
-
-        connectPacket.addByte(0x00); // Keep alive MSB
-        connectPacket.addByte(0x3C); // Keep alive LSB (60 seconds)
-
-        // Payload: Client ID
-        connectPacket.addByte((clientIdBytes.length >> 8) & 0xFF);
-        connectPacket.addByte(clientIdBytes.length & 0xFF);
-        connectPacket.add(Uint8List.fromList(clientIdBytes));
-
-        // Will topic
-        connectPacket.addByte((willTopicBytes.length >> 8) & 0xFF);
-        connectPacket.addByte(willTopicBytes.length & 0xFF);
-        connectPacket.add(Uint8List.fromList(willTopicBytes));
-
-        // Will message
-        connectPacket.addByte((willMsgBytes.length >> 8) & 0xFF);
-        connectPacket.addByte(willMsgBytes.length & 0xFF);
-        connectPacket.add(Uint8List.fromList(willMsgBytes));
+        // Connect flags: Will QoS=1 (0x08) | Will Flag (0x04) |
+        // Clean Session (0x02) = 0x0E (MQTT 3.1.1 §3.1.2.2).
+        final connectPacket = buildConnectPacket(
+          clientId: 'raw-will-qos1',
+          willFlag: true,
+          willQos: 1,
+          willTopic: 'will/qos1',
+          willMessage: 'will-qos1-payload',
+        );
 
         final socket = await Socket.connect('localhost', broker.port);
-        socket.add(connectPacket.toBytes());
+        socket.add(connectPacket);
         await socket.flush();
 
         // Start collecting messages BEFORE triggering the will.
@@ -94,9 +46,9 @@ void main() {
         final sub = subscriber.updates?.listen((msgs) => received.addAll(msgs));
 
         // Wait for CONNACK, then abruptly close to trigger will.
-        await Future<void>.delayed(const Duration(milliseconds: 300));
         await socket.close();
 
+        // TODO(kerberjg): Replace fixed delay with event-driven wait on the subscriber's updates stream (with timeout).
         // Wait for the will message to arrive.
         await Future<void>.delayed(const Duration(seconds: 2));
         await sub?.cancel();
@@ -139,63 +91,28 @@ void main() {
 
         // Subscribe to the will topic before the will client connects.
         subscriber.subscribe('will/noretain', MqttQos.atMostOnce);
-        await Future<void>.delayed(const Duration(milliseconds: 100));
 
         // Build a raw CONNECT packet with will retain=false (default).
-        // Connect flags: Will Flag (0x04) + Clean Session (0x02) = 0x06
-        // Will Retain bit (bit 5) is NOT set, so retain=false.
-        final clientId = 'raw-will-noretain';
-        final clientIdBytes = clientId.codeUnits;
-        final willTopicBytes = 'will/noretain'.codeUnits;
-        final willMsgBytes = 'will-noretain-payload'.codeUnits;
-
-        // dart format off
-        final remainingLength = 6 +
-            1 +
-            1 +
-            2 +
-            2 + clientIdBytes.length +
-            2 + willTopicBytes.length +
-            2 + willMsgBytes.length;
-        // dart format on
-
-        final connectPacket = BytesBuilder();
-        connectPacket.addByte(0x10); // CONNECT
-        connectPacket.addByte(remainingLength);
-        connectPacket.addByte(0x00);
-        connectPacket.addByte(0x04);
-        connectPacket.add(Uint8List.fromList('MQTT'.codeUnits));
-        connectPacket.addByte(0x04); // Protocol level 4
-
-        // Connect flags: Will Flag + Clean Session (no Will Retain, QoS=0)
-        connectPacket.addByte(0x06);
-
-        connectPacket.addByte(0x00); // Keep alive MSB
-        connectPacket.addByte(0x3C); // Keep alive LSB
-
-        connectPacket.addByte((clientIdBytes.length >> 8) & 0xFF);
-        connectPacket.addByte(clientIdBytes.length & 0xFF);
-        connectPacket.add(Uint8List.fromList(clientIdBytes));
-
-        connectPacket.addByte((willTopicBytes.length >> 8) & 0xFF);
-        connectPacket.addByte(willTopicBytes.length & 0xFF);
-        connectPacket.add(Uint8List.fromList(willTopicBytes));
-
-        connectPacket.addByte((willMsgBytes.length >> 8) & 0xFF);
-        connectPacket.addByte(willMsgBytes.length & 0xFF);
-        connectPacket.add(Uint8List.fromList(willMsgBytes));
+        // Connect flags: Will Flag (0x04) + Clean Session (0x02) = 0x06;
+        // the Will Retain bit (bit 5) is NOT set, so retain=false.
+        final connectPacket = buildConnectPacket(
+          clientId: 'raw-will-noretain',
+          willFlag: true,
+          willTopic: 'will/noretain',
+          willMessage: 'will-noretain-payload',
+        );
 
         final socket = await Socket.connect('localhost', broker.port);
-        socket.add(connectPacket.toBytes());
+        socket.add(connectPacket);
         await socket.flush();
 
         // Start collecting messages BEFORE triggering the will.
         final received = <MqttReceivedMessage<MqttMessage>>[];
         final sub = subscriber.updates?.listen((msgs) => received.addAll(msgs));
 
-        await Future<void>.delayed(const Duration(milliseconds: 300));
         await socket.close();
 
+        // TODO(kerberjg): Replace fixed delay with event-driven wait on the subscriber's updates stream (with timeout).
         // Wait for the will message to arrive.
         await Future<void>.delayed(const Duration(seconds: 2));
         await sub?.cancel();
@@ -250,7 +167,6 @@ void main() {
         );
 
         clientA.subscribe('persistent/will', MqttQos.atLeastOnce);
-        await Future<void>.delayed(const Duration(milliseconds: 200));
 
         // Publish a message to the topic while subscribed.
         final publisher = createClient(port: broker.port);
@@ -261,7 +177,6 @@ void main() {
           timeout: const Duration(seconds: 2),
         );
 
-        await Future<void>.delayed(const Duration(milliseconds: 100));
         publishMessage(publisher, 'persistent/will', MqttQos.atLeastOnce, 'first-msg');
 
         final received = await receivedFuture;
@@ -270,7 +185,6 @@ void main() {
 
         // Clean disconnect client A.
         await disconnectClient(clientA);
-        await Future<void>.delayed(const Duration(milliseconds: 300));
 
         // Reconnect with the same ClientId and cleanSession=false.
         final clientB = MqttServerClient.withPort('localhost', clientId, broker.port);
@@ -294,7 +208,6 @@ void main() {
           timeout: const Duration(seconds: 3),
         );
 
-        await Future<void>.delayed(const Duration(milliseconds: 100));
         publishMessage(publisher2, 'persistent/will', MqttQos.atLeastOnce, 'second-msg');
 
         final received2 = await receivedFuture2;

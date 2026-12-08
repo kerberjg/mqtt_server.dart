@@ -20,7 +20,7 @@ class PubcompHandler extends PacketHandlerBase {
     // Use MqttPacketParser to parse the PUBCOMP packet
     final messageId = MqttPacketParser.parseMessageIdPacket(data);
 
-    _broker.messageManager.incomingPubComp(messageId, connection.clientId!);
+    await _broker.messageManager.incomingPubComp(messageId, connection.clientId!);
 
     session.lastActivity = DateTime.now();
   }

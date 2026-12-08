@@ -12,6 +12,7 @@ analyzer:
     dead_code: warning
     public_member_api_docs: error
     # Package specific:
+    discarded_futures: error
     unawaited_futures: error
     avoid_void_async: error
     async_return_with_no_await: error
@@ -28,13 +29,14 @@ lints:
   - directives_ordering
   - curly_braces_in_flow_control_structures
   # Package specific:
-  - unawaited_futures
-  - avoid_void_async
-  - async_return_with_no_await
 
 linter:
   rules:
     - require_trailing_commas
+    - discarded_futures
+    - unawaited_futures
+    - avoid_void_async
+    - async_return_with_no_await
 
 formatter:
   page_width: 100

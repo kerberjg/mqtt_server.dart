@@ -1,4 +1,4 @@
-library mqtt_server;
+library;
 
 export 'src/mqtt_broker.dart';
 export 'src/utils/config.dart';

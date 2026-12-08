@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:mqtt_client/mqtt_client.dart';
 import 'package:mqtt_server/mqtt_server.dart';
 import 'package:test/test.dart';
 
+import 'helpers/packet_builders.dart';
 import 'helpers/test_helpers.dart';
 
 void main() {
@@ -87,24 +89,46 @@ void main() {
       }
     });
 
-    test(
-      'empty ClientId with cleanSession=false requires raw protocol test',
-      () {
+    test('empty ClientId with cleanSession=false is rejected with CONNACK 0x02', () async {
+      final broker = await startBroker(allowAnonymous: true);
+
+      try {
         // MQTT 3.1.1 section 3.2.2.3 requires return code 0x02 when the
         // Client Identifier is zero-length and the Clean Session flag is 0.
-        // The mqtt_client helper always supplies a ClientId and does not
-        // expose a clean way to send a zero-length ClientId. This case
-        // therefore requires a raw CONNECT packet test outside this suite.
-        expect(
-          true,
-          isTrue,
-          reason:
-              'Broker logic for this case exists in ConnectHandler, but '
-              'mqtt_client cannot cleanly construct the required CONNECT '
-              'packet through the provided helpers.',
-        );
-      },
-    );
+        // The mqtt_client helper always supplies a ClientId, so a raw
+        // socket is used to send the CONNECT packet directly.
+        final socket = await Socket.connect('localhost', broker.port);
+
+        try {
+          socket.add(buildConnectPacket(clientId: '', cleanSession: false));
+          await socket.flush();
+
+          final header = <int>[];
+          final subscription = socket.listen((chunk) => header.addAll(chunk));
+
+          await Future.doWhile(() async {
+            await Future<void>.delayed(const Duration(milliseconds: 10));
+            return header.length < 4;
+          }).timeout(
+            const Duration(seconds: 3),
+            onTimeout: () => throw StateError('Timed out waiting for CONNACK'),
+          );
+          await subscription.cancel();
+
+          expect(header[0], 0x20, reason: 'Expected CONNACK fixed header');
+          expect(header[1], 2, reason: 'Expected remaining length of 2');
+          expect(
+            header[3],
+            0x02,
+            reason: 'Expected CONNACK return code 0x02 (Identifier rejected)',
+          );
+        } finally {
+          await socket.close();
+        }
+      } finally {
+        await stopBroker(broker.broker);
+      }
+    });
 
     test('second connection with duplicate ClientId replaces first', () async {
       final broker = await startBroker(allowAnonymous: true);

@@ -40,38 +40,38 @@ class MqttConnection {
     }
   }
 
-  void _handleError(error, StackTrace stackTrace) {
+  Future<void> _handleError(error, StackTrace stackTrace) async {
     debugPrint('Socket Error: $error');
     debugPrint('Stack trace: $stackTrace');
-    _cleanupConnection();
+    await _cleanupConnection();
   }
 
-  void _handleDone() {
+  Future<void> _handleDone() async {
     debugPrint('Socket Done - Normal closure');
-    _cleanupConnection();
+    await _cleanupConnection();
   }
 
-  void _cleanupConnection() {
+  Future<void> _cleanupConnection() async {
     isConnected = false;
     if (isClosed) return;
 
     isClosed = true;
 
     try {
-      _subscription?.cancel();
+      await _subscription?.cancel();
     } catch (_) {}
 
     try {
-      _socket.flush();
+      await _socket.flush();
     } catch (_) {}
 
     try {
-      _socket.close();
+      await _socket.close();
     } catch (_) {}
 
     // Notify broker of disconnection if callback is set
     if (_onDisconnect != null) {
-      _onDisconnect!();
+      await _onDisconnect!();
     }
   }
 
@@ -112,13 +112,13 @@ class MqttConnection {
       if (!e.toString().contains('StreamSink is bound')) {
         debugPrint('Error sending data: $e');
         debugPrint('Stack trace: $stackTrace');
-        _cleanupConnection();
+        await _cleanupConnection();
       }
     }
   }
 
   Future<void> disconnect() async {
-    _cleanupConnection();
+    await _cleanupConnection();
   }
 
   Future<void> close() async {

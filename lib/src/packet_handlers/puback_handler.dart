@@ -20,7 +20,7 @@ class PubackHandler extends PacketHandlerBase {
     // Use MqttPacketParser to parse the PUBACK packet
     final messageId = MqttPacketParser.parseMessageIdPacket(data);
 
-    _broker.messageManager.incomingPubAck(messageId, connection.clientId!);
+    await _broker.messageManager.incomingPubAck(messageId, connection.clientId!);
 
     session.lastActivity = DateTime.now();
   }
