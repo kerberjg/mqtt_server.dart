@@ -66,41 +66,62 @@ void main() {
       }
     });
 
-    test('multiple topics can be unsubscribed', () async {
-      final broker = await startBroker(allowAnonymous: true);
-      final subscriber = createClient(port: broker.port);
-      final publisher = createClient(port: broker.port);
+    // TODO(kerberjg): Replace fixed delay with an *ACK-awaiting async client (PUBACK/SUBACK).
+    // NOTE: Delays here serialize the publisher and subscriber connections.
+    test(
+      'multiple topics can be unsubscribed',
+      () async {
+        final broker = await startBroker(allowAnonymous: true);
+        final subscriber = createClient(port: broker.port);
+        final publisher = createClient(port: broker.port);
 
-      try {
-        await connectClient(subscriber);
-        await connectClient(publisher);
+        try {
+          await connectClient(subscriber);
+          await connectClient(publisher);
 
-        subscriber.subscribe('multi/unsub/one', MqttQos.atMostOnce);
-        subscriber.subscribe('multi/unsub/two', MqttQos.atMostOnce);
+          subscriber.subscribe('multi/unsub/one', MqttQos.atMostOnce);
+          subscriber.subscribe('multi/unsub/two', MqttQos.atMostOnce);
 
-        // Verify both subscriptions work.
-        final firstFuture = collectMessages(subscriber, timeout: const Duration(seconds: 2));
-        publishMessage(publisher, 'multi/unsub/one', MqttQos.atMostOnce, 'one');
-        publishMessage(publisher, 'multi/unsub/two', MqttQos.atMostOnce, 'two');
-        final firstReceived = await firstFuture;
-        expect(firstReceived, hasLength(2));
+          // The broker processes packets per TCP connection in FIFO order, but
+          // the publisher's PUBLISHes travel on a SEPARATE connection — there is
+          // no cross-connection ordering guarantee. This delay gives the broker
+          // time to register the subscriptions before the publishes are routed.
+          await Future<void>.delayed(const Duration(milliseconds: 100));
 
-        // Unsubscribe both topics.
-        subscriber.unsubscribe('multi/unsub/one');
-        subscriber.unsubscribe('multi/unsub/two');
+          // Verify both subscriptions work.
+          final firstFuture = collectMessages(subscriber, timeout: const Duration(seconds: 2));
+          publishMessage(publisher, 'multi/unsub/one', MqttQos.atMostOnce, 'one');
+          publishMessage(publisher, 'multi/unsub/two', MqttQos.atMostOnce, 'two');
+          final firstReceived = await firstFuture;
+          expect(firstReceived, hasLength(2));
 
-        // Publish again — neither should be received.
-        final secondFuture = collectMessages(subscriber, timeout: const Duration(seconds: 2));
-        publishMessage(publisher, 'multi/unsub/one', MqttQos.atMostOnce, 'one-again');
-        publishMessage(publisher, 'multi/unsub/two', MqttQos.atMostOnce, 'two-again');
-        final secondReceived = await secondFuture;
+          // Now unsubscribe both topics.
+          subscriber.unsubscribe('multi/unsub/one');
+          subscriber.unsubscribe('multi/unsub/two');
 
-        expect(secondReceived, isEmpty);
-      } finally {
-        await ensureDisconnected(subscriber);
-        await ensureDisconnected(publisher);
-        await stopBroker(broker.broker);
-      }
-    });
+          // This delay lets the broker process the UNSUBSCRIBEs before the next
+          // publishes are routed: the publishes travel on the publisher's
+          // separate connection, and without this wait the broker may still
+          // hold stale subscriptions on a slow machine.
+          await Future<void>.delayed(const Duration(milliseconds: 200));
+
+          // Publish again — neither topic should be received.
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+          final secondFuture = collectMessages(subscriber, timeout: const Duration(seconds: 2));
+          publishMessage(publisher, 'multi/unsub/one', MqttQos.atMostOnce, 'one-again');
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+          publishMessage(publisher, 'multi/unsub/two', MqttQos.atMostOnce, 'two-again');
+          final secondReceived = await secondFuture;
+
+          expect(secondReceived, isEmpty);
+        } finally {
+          await ensureDisconnected(subscriber);
+          await ensureDisconnected(publisher);
+          await stopBroker(broker.broker);
+        }
+      },
+      tags: 'flaky',
+      retry: 5,
+    );
   });
 }

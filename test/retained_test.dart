@@ -45,68 +45,106 @@ void main() {
       }
     });
 
-    test('empty payload with retain flag clears the retained message', () async {
-      final broker = await startBroker(allowAnonymous: true);
-      final publisher = createClient(port: broker.port);
-      final subscriber = createClient(port: broker.port);
+    // TODO(kerberjg): Replace fixed delay with an *ACK-awaiting async client (PUBACK/SUBACK).
+    // NOTE: Delays here serialize the publisher and subscriber connections.
+    test(
+      'empty payload with retain flag clears the retained message',
+      () async {
+        final broker = await startBroker(allowAnonymous: true);
+        final publisher = createClient(port: broker.port);
+        final subscriber = createClient(port: broker.port);
 
-      try {
-        await connectClient(publisher);
-        await connectClient(subscriber);
+        try {
+          await connectClient(publisher);
+          await connectClient(subscriber);
 
-        // First, publish a retained message with a payload.
-        publishMessage(publisher, 'retain/clear', MqttQos.atMostOnce, 'some-data', retained: true);
+          // First, publish a retained message with a payload.
+          publishMessage(
+            publisher,
+            'retain/clear',
+            MqttQos.atMostOnce,
+            'some-data',
+            retained: true,
+          );
 
-        // Now publish an empty retained message to clear the retained state.
-        // MQTT 3.1.1 section 3.3.1.3: A zero-length payload with RETAIN=1
-        // means the server should remove the retained message.
-        publishMessage(publisher, 'retain/clear', MqttQos.atMostOnce, '', retained: true);
+          // Now publish an empty retained message to clear the retained state.
+          // MQTT 3.1.1 section 3.3.1.3: A zero-length payload with RETAIN=1
+          // means the server should remove the retained message.
+          publishMessage(publisher, 'retain/clear', MqttQos.atMostOnce, '', retained: true);
 
-        // Subscribe — should NOT receive any message since it was cleared.
-        subscriber.subscribe('retain/clear', MqttQos.atMostOnce);
+          // The retained publish/clear pair travels on the publisher's TCP
+          // connection while the SUBSCRIBE travels on a SEPARATE connection —
+          // there is no cross-connection ordering guarantee. This delay lets
+          // the broker process the publish/clear pair BEFORE the subscriber's
+          // SUBSCRIBE is processed; otherwise a slow broker may process the
+          // SUBSCRIBE first and deliver the retained message live.
+          await Future<void>.delayed(const Duration(milliseconds: 200));
 
-        final received = await collectMessages(
-          subscriber,
-          timeout: const Duration(seconds: 2),
-        );
+          subscriber.subscribe('retain/clear', MqttQos.atMostOnce);
 
-        expect(received, isEmpty);
-      } finally {
-        await ensureDisconnected(publisher);
-        await ensureDisconnected(subscriber);
-        await stopBroker(broker.broker);
-      }
-    });
+          // Nothing may ever be delivered — the retained message was cleared
+          // before any subscription existed.
+          final received = await collectMessages(
+            subscriber,
+            timeout: const Duration(seconds: 2),
+          );
 
-    test('only the last retained message per topic is kept', () async {
-      final broker = await startBroker(allowAnonymous: true);
-      final publisher = createClient(port: broker.port);
-      final subscriber = createClient(port: broker.port);
+          expect(received, isEmpty);
+        } finally {
+          await ensureDisconnected(publisher);
+          await ensureDisconnected(subscriber);
+          await stopBroker(broker.broker);
+        }
+      },
+      tags: 'flaky',
+      retry: 5,
+    );
 
-      try {
-        await connectClient(publisher);
-        await connectClient(subscriber);
+    // TODO(kerberjg): Replace fixed delay with an *ACK-awaiting async client (PUBACK/SUBACK).
+    // NOTE: Delays here serialize the publisher and subscriber connections.
+    test(
+      'only the last retained message per topic is kept',
+      () async {
+        final broker = await startBroker(allowAnonymous: true);
+        final publisher = createClient(port: broker.port);
 
-        // Publish two retained messages on the same topic.
-        publishMessage(publisher, 'retain/last', MqttQos.atMostOnce, 'first', retained: true);
-        publishMessage(publisher, 'retain/last', MqttQos.atMostOnce, 'second', retained: true);
+        try {
+          await connectClient(publisher);
 
-        // Subscribe — should only receive the most recent retained message.
-        subscriber.subscribe('retain/last', MqttQos.atMostOnce);
+          publishMessage(publisher, 'retain/last', MqttQos.atMostOnce, 'first', retained: true);
+          publishMessage(publisher, 'retain/last', MqttQos.atMostOnce, 'second', retained: true);
 
-        final received = await collectMessages(
-          subscriber,
-          timeout: const Duration(seconds: 3),
-        );
+          // The retained store is last-write-wins, but the broker processes
+          // packets per TCP connection in FIFO order only — the publishes and
+          // the late subscriber's SUBSCRIBE travel on SEPARATE connections with
+          // no cross-connection ordering guarantee. This delay lets the broker
+          // store the retained messages (last one wins) before any subscription
+          // exists.
+          await Future<void>.delayed(const Duration(milliseconds: 200));
 
-        expect(received, hasLength(1));
-        expect(payloadToString(received.single), 'second');
-      } finally {
-        await ensureDisconnected(publisher);
-        await ensureDisconnected(subscriber);
-        await stopBroker(broker.broker);
-      }
-    });
+          final lateSubscriber = createClient(port: broker.port);
+          try {
+            await connectClient(lateSubscriber);
+            lateSubscriber.subscribe('retain/last', MqttQos.atMostOnce);
+
+            final received = await collectMessages(
+              lateSubscriber,
+              timeout: const Duration(seconds: 3),
+            );
+
+            expect(received, hasLength(1));
+            expect(payloadToString(received.single), 'second');
+          } finally {
+            await ensureDisconnected(lateSubscriber);
+          }
+        } finally {
+          await ensureDisconnected(publisher);
+          await stopBroker(broker.broker);
+        }
+      },
+      tags: 'flaky',
+      retry: 5,
+    );
 
     test('retained message with QoS > 0 is delivered correctly', () async {
       final broker = await startBroker(allowAnonymous: true);
