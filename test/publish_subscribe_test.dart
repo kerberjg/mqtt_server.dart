@@ -19,7 +19,6 @@ void main() {
           subscriber,
           timeout: const Duration(seconds: 3),
         );
-        await Future<void>.delayed(const Duration(milliseconds: 100));
         publishMessage(publisher, 'qos0/topic', MqttQos.atMostOnce, 'qos0');
 
         final received = await receivedFuture;
@@ -51,7 +50,6 @@ void main() {
           subscriber,
           timeout: const Duration(seconds: 3),
         );
-        await Future<void>.delayed(const Duration(milliseconds: 100));
         publishMessage(publisher, 'qos1/topic', MqttQos.atLeastOnce, 'qos1');
 
         final received = await receivedFuture;
@@ -84,7 +82,6 @@ void main() {
           subscriber,
           timeout: const Duration(seconds: 5),
         );
-        await Future<void>.delayed(const Duration(milliseconds: 100));
         publishMessage(publisher, 'qos2/topic', MqttQos.exactlyOnce, 'qos2');
 
         final received = await receivedFuture;
@@ -125,7 +122,6 @@ void main() {
           timeout: const Duration(seconds: 3),
         );
 
-        await Future<void>.delayed(const Duration(milliseconds: 100));
         publishMessage(
           publisher,
           'fanout/topic',
@@ -166,7 +162,6 @@ void main() {
         subscriber.subscribe('multi/one', MqttQos.atMostOnce);
         subscriber.subscribe('multi/two', MqttQos.atMostOnce);
 
-        await Future<void>.delayed(const Duration(milliseconds: 100));
         publishMessage(
           publisher,
           'multi/one',
@@ -205,7 +200,6 @@ void main() {
           subscriber,
           timeout: const Duration(seconds: 3),
         );
-        await Future<void>.delayed(const Duration(milliseconds: 100));
         publishMessage(publisher, 'empty/topic', MqttQos.atMostOnce, '');
 
         final received = await receivedFuture;

@@ -47,7 +47,6 @@ void main() async {
 
   final broker = MqttBroker(config);
   await broker.start();
-  await Future.delayed(const Duration(milliseconds: 50));
 
   // Create clients with similar naming to test
   final subscriber = MqttServerClient.withPort('localhost', 'test-client-123', port);
@@ -66,12 +65,8 @@ void main() async {
   await subscriber.connect();
   await publisher.connect();
 
-  await Future.delayed(const Duration(milliseconds: 50));
-
   // Subscribe
   subscriber.subscribe('sensor/#', MqttQos.atMostOnce);
-
-  await Future.delayed(const Duration(milliseconds: 100));
 
   // Collect messages - exactly like the test does
   final messages = <MqttReceivedMessage<MqttMessage>>[];
@@ -131,7 +126,8 @@ void main() async {
   final data3 = typed.Uint8Buffer()..addAll(utf8.encode('two-level-match'));
   publisher.publishMessage('sensor/temperature/indoor', MqttQos.atMostOnce, data3);
 
-  // Wait a bit more for messages to arrive
+  // Wait a bit more for messages to arrive (QoS 0 messages are still
+  // delivered asynchronously, so this wait is ordering-critical)
   await Future.delayed(const Duration(seconds: 2));
 
   print('\n=== AFTER WAIT ===');
@@ -146,7 +142,6 @@ void main() async {
   // Cleanup
   subscriber.disconnect();
   publisher.disconnect();
-  await Future.delayed(const Duration(milliseconds: 100));
   await broker.stop();
 
   print('\nTest complete.');

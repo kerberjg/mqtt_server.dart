@@ -25,7 +25,6 @@ void main() {
 
         // Subscribe to the will topic before the will client connects.
         subscriber.subscribe('will/qos1', MqttQos.atLeastOnce);
-        await Future<void>.delayed(const Duration(milliseconds: 100));
 
         // Build a raw CONNECT packet with will QoS=1 (flags: will flag + QoS bits).
         // Connect flags: Will QoS=1 (0x08) | Will Flag (0x04) |
@@ -47,9 +46,9 @@ void main() {
         final sub = subscriber.updates?.listen((msgs) => received.addAll(msgs));
 
         // Wait for CONNACK, then abruptly close to trigger will.
-        await Future<void>.delayed(const Duration(milliseconds: 300));
         await socket.close();
 
+        // TODO(kerberjg): Replace fixed delay with event-driven wait on the subscriber's updates stream (with timeout).
         // Wait for the will message to arrive.
         await Future<void>.delayed(const Duration(seconds: 2));
         await sub?.cancel();
@@ -92,7 +91,6 @@ void main() {
 
         // Subscribe to the will topic before the will client connects.
         subscriber.subscribe('will/noretain', MqttQos.atMostOnce);
-        await Future<void>.delayed(const Duration(milliseconds: 100));
 
         // Build a raw CONNECT packet with will retain=false (default).
         // Connect flags: Will Flag (0x04) + Clean Session (0x02) = 0x06;
@@ -112,9 +110,9 @@ void main() {
         final received = <MqttReceivedMessage<MqttMessage>>[];
         final sub = subscriber.updates?.listen((msgs) => received.addAll(msgs));
 
-        await Future<void>.delayed(const Duration(milliseconds: 300));
         await socket.close();
 
+        // TODO(kerberjg): Replace fixed delay with event-driven wait on the subscriber's updates stream (with timeout).
         // Wait for the will message to arrive.
         await Future<void>.delayed(const Duration(seconds: 2));
         await sub?.cancel();
@@ -169,7 +167,6 @@ void main() {
         );
 
         clientA.subscribe('persistent/will', MqttQos.atLeastOnce);
-        await Future<void>.delayed(const Duration(milliseconds: 200));
 
         // Publish a message to the topic while subscribed.
         final publisher = createClient(port: broker.port);
@@ -180,7 +177,6 @@ void main() {
           timeout: const Duration(seconds: 2),
         );
 
-        await Future<void>.delayed(const Duration(milliseconds: 100));
         publishMessage(publisher, 'persistent/will', MqttQos.atLeastOnce, 'first-msg');
 
         final received = await receivedFuture;
@@ -189,7 +185,6 @@ void main() {
 
         // Clean disconnect client A.
         await disconnectClient(clientA);
-        await Future<void>.delayed(const Duration(milliseconds: 300));
 
         // Reconnect with the same ClientId and cleanSession=false.
         final clientB = MqttServerClient.withPort('localhost', clientId, broker.port);
@@ -213,7 +208,6 @@ void main() {
           timeout: const Duration(seconds: 3),
         );
 
-        await Future<void>.delayed(const Duration(milliseconds: 100));
         publishMessage(publisher2, 'persistent/will', MqttQos.atLeastOnce, 'second-msg');
 
         final received2 = await receivedFuture2;

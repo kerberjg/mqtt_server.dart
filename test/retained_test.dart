@@ -26,9 +26,6 @@ void main() {
           retained: true,
         );
 
-        // Small delay to ensure the broker has stored the retained message.
-        await Future<void>.delayed(const Duration(milliseconds: 200));
-
         // Subscribe AFTER the publish — should immediately receive the
         // retained message per MQTT 3.1.1 section 3.3.1.3.
         subscriber.subscribe('retained/topic', MqttQos.atMostOnce);
@@ -59,13 +56,11 @@ void main() {
 
         // First, publish a retained message with a payload.
         publishMessage(publisher, 'retain/clear', MqttQos.atMostOnce, 'some-data', retained: true);
-        await Future<void>.delayed(const Duration(milliseconds: 200));
 
         // Now publish an empty retained message to clear the retained state.
         // MQTT 3.1.1 section 3.3.1.3: A zero-length payload with RETAIN=1
         // means the server should remove the retained message.
         publishMessage(publisher, 'retain/clear', MqttQos.atMostOnce, '', retained: true);
-        await Future<void>.delayed(const Duration(milliseconds: 200));
 
         // Subscribe — should NOT receive any message since it was cleared.
         subscriber.subscribe('retain/clear', MqttQos.atMostOnce);
@@ -94,9 +89,7 @@ void main() {
 
         // Publish two retained messages on the same topic.
         publishMessage(publisher, 'retain/last', MqttQos.atMostOnce, 'first', retained: true);
-        await Future<void>.delayed(const Duration(milliseconds: 100));
         publishMessage(publisher, 'retain/last', MqttQos.atMostOnce, 'second', retained: true);
-        await Future<void>.delayed(const Duration(milliseconds: 200));
 
         // Subscribe — should only receive the most recent retained message.
         subscriber.subscribe('retain/last', MqttQos.atMostOnce);
@@ -132,7 +125,6 @@ void main() {
           'qos1-retained',
           retained: true,
         );
-        await Future<void>.delayed(const Duration(milliseconds: 200));
 
         // Subscribe with QoS 1 — the effective QoS is min(publish QoS, sub QoS).
         subscriber.subscribe('retained/qos1', MqttQos.atLeastOnce);

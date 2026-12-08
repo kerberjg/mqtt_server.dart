@@ -45,7 +45,6 @@ void main() async {
 
   final broker = MqttBroker(config);
   await broker.start();
-  await Future.delayed(const Duration(milliseconds: 50));
 
   // Create clients
   final subscriber = MqttServerClient.withPort('localhost', 'test-subscriber', port);
@@ -64,11 +63,12 @@ void main() async {
   await subscriber.connect();
   await publisher.connect();
 
-  await Future.delayed(const Duration(milliseconds: 50));
-
   // Subscribe
   subscriber.subscribe('sensor/#', MqttQos.atMostOnce);
 
+  // Wait for the broker to process the SUBSCRIBE packet before inspecting
+  // its subscriber registry (subscription is fire-and-forget, so this wait
+  // is ordering-critical).
   await Future.delayed(const Duration(milliseconds: 100));
 
   // Check what subscribers the broker knows about
@@ -114,15 +114,13 @@ void main() async {
     },
   );
 
-  // Publish messages
+  // Publish messages (deliberately rapid-fire; no inter-publish delays)
   print('\n=== Publishing Messages ===');
   final data1 = typed.Uint8Buffer()..addAll(utf8.encode('zero-level-match'));
   publisher.publishMessage('sensor', MqttQos.atMostOnce, data1);
-  await Future.delayed(const Duration(milliseconds: 50));
 
   final data2 = typed.Uint8Buffer()..addAll(utf8.encode('one-level-match'));
   publisher.publishMessage('sensor/temperature', MqttQos.atMostOnce, data2);
-  await Future.delayed(const Duration(milliseconds: 50));
 
   final data3 = typed.Uint8Buffer()..addAll(utf8.encode('two-level-match'));
   publisher.publishMessage('sensor/temperature/indoor', MqttQos.atMostOnce, data3);
@@ -148,7 +146,6 @@ void main() async {
   await subscription?.cancel();
   subscriber.disconnect();
   publisher.disconnect();
-  await Future.delayed(const Duration(milliseconds: 100));
   await broker.stop();
 
   print('\nTest complete.');

@@ -17,11 +17,9 @@ void main() {
         await connectClient(publisher);
 
         subscriber.subscribe('unsub/topic', MqttQos.atMostOnce);
-        await Future<void>.delayed(const Duration(milliseconds: 100));
 
         // Verify the subscription works initially.
         final firstFuture = collectMessages(subscriber, timeout: const Duration(seconds: 2));
-        await Future<void>.delayed(const Duration(milliseconds: 50));
         publishMessage(publisher, 'unsub/topic', MqttQos.atMostOnce, 'before-unsub');
         final firstReceived = await firstFuture;
         expect(firstReceived, hasLength(1));
@@ -29,11 +27,9 @@ void main() {
 
         // Now unsubscribe.
         subscriber.unsubscribe('unsub/topic');
-        await Future<void>.delayed(const Duration(milliseconds: 200));
 
         // Publish again — subscriber should NOT receive it.
         final secondFuture = collectMessages(subscriber, timeout: const Duration(seconds: 2));
-        await Future<void>.delayed(const Duration(milliseconds: 50));
         publishMessage(publisher, 'unsub/topic', MqttQos.atMostOnce, 'after-unsub');
         final secondReceived = await secondFuture;
 
@@ -81,11 +77,9 @@ void main() {
 
         subscriber.subscribe('multi/unsub/one', MqttQos.atMostOnce);
         subscriber.subscribe('multi/unsub/two', MqttQos.atMostOnce);
-        await Future<void>.delayed(const Duration(milliseconds: 100));
 
         // Verify both subscriptions work.
         final firstFuture = collectMessages(subscriber, timeout: const Duration(seconds: 2));
-        await Future<void>.delayed(const Duration(milliseconds: 50));
         publishMessage(publisher, 'multi/unsub/one', MqttQos.atMostOnce, 'one');
         publishMessage(publisher, 'multi/unsub/two', MqttQos.atMostOnce, 'two');
         final firstReceived = await firstFuture;
@@ -94,11 +88,9 @@ void main() {
         // Unsubscribe both topics.
         subscriber.unsubscribe('multi/unsub/one');
         subscriber.unsubscribe('multi/unsub/two');
-        await Future<void>.delayed(const Duration(milliseconds: 200));
 
         // Publish again — neither should be received.
         final secondFuture = collectMessages(subscriber, timeout: const Duration(seconds: 2));
-        await Future<void>.delayed(const Duration(milliseconds: 50));
         publishMessage(publisher, 'multi/unsub/one', MqttQos.atMostOnce, 'one-again');
         publishMessage(publisher, 'multi/unsub/two', MqttQos.atMostOnce, 'two-again');
         final secondReceived = await secondFuture;

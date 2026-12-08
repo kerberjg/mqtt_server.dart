@@ -47,9 +47,6 @@ Future<BrokerHandle> startBroker({int? port, bool allowAnonymous = true}) async 
   final broker = MqttBroker(config);
   await broker.start();
 
-  // Give the broker a moment to fully initialize
-  await Future.delayed(const Duration(milliseconds: 50));
-
   return BrokerHandle(broker: broker, port: actualPort);
 }
 
@@ -141,9 +138,6 @@ Future<void> connectClient(MqttServerClient client) async {
     MqttConnectionState.connected,
     reason: 'Client should be in connected state after connect',
   );
-
-  // Give the connection a moment to fully stabilize
-  await Future.delayed(const Duration(milliseconds: 50));
 }
 
 /// Subscribes to [topic] on [client], collects incoming messages for the
@@ -208,8 +202,6 @@ void publishMessage(
 Future<void> disconnectClient(MqttServerClient client) async {
   if (client.connectionStatus?.state == MqttConnectionState.connected) {
     client.disconnect();
-    // Give the client a moment to complete the disconnect handshake
-    await Future.delayed(const Duration(milliseconds: 100));
   }
 }
 

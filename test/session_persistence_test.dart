@@ -27,11 +27,9 @@ void main() {
         );
 
         firstConnection.subscribe('persist/topic', MqttQos.atMostOnce);
-        await Future<void>.delayed(const Duration(milliseconds: 200));
 
         // Clean disconnect.
         await disconnectClient(firstConnection);
-        await Future<void>.delayed(const Duration(milliseconds: 300));
 
         // Reconnect with the same ClientId and cleanSession=false.
         final secondConnection = MqttServerClient.withPort('localhost', clientId, broker.port);
@@ -54,7 +52,6 @@ void main() {
           timeout: const Duration(seconds: 3),
         );
 
-        await Future<void>.delayed(const Duration(milliseconds: 100));
         publishMessage(publisher, 'persist/topic', MqttQos.atMostOnce, 'persisted-message');
 
         final received = await receivedFuture;
@@ -88,11 +85,9 @@ void main() {
         );
 
         firstConnection.subscribe('clean/topic', MqttQos.atMostOnce);
-        await Future<void>.delayed(const Duration(milliseconds: 200));
 
         // Clean disconnect with cleanSession=true should discard state.
         await disconnectClient(firstConnection);
-        await Future<void>.delayed(const Duration(milliseconds: 300));
 
         // Reconnect with the same ClientId and cleanSession=true.
         final secondConnection = MqttServerClient.withPort('localhost', clientId, broker.port);
@@ -115,7 +110,6 @@ void main() {
           timeout: const Duration(seconds: 2),
         );
 
-        await Future<void>.delayed(const Duration(milliseconds: 100));
         publishMessage(publisher, 'clean/topic', MqttQos.atMostOnce, 'should-not-receive');
 
         final received = await receivedFuture;

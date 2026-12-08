@@ -27,13 +27,11 @@ void main() {
 
         // Subscribe to the will topic.
         subscriber.subscribe('will/clean-disconnect', MqttQos.atMostOnce);
-        await Future<void>.delayed(const Duration(milliseconds: 100));
 
         // Disconnect the will client cleanly.
         // MQTT 3.1.1 section 3.14: When a client sends DISCONNECT, the server
         // MUST NOT publish the will message.
         await disconnectClient(willClient);
-        await Future<void>.delayed(const Duration(milliseconds: 300));
 
         // Verify no will message was delivered.
         final received = await collectMessages(
@@ -64,7 +62,6 @@ void main() {
 
         // Subscribe to the will topic before the will client connects.
         subscriber.subscribe('will/abnormal', MqttQos.atMostOnce);
-        await Future<void>.delayed(const Duration(milliseconds: 100));
 
         // Use a raw socket to send a valid MQTT CONNECT packet with will
         // settings, then abruptly close the socket (no DISCONNECT).
@@ -86,10 +83,10 @@ void main() {
         final received = <MqttReceivedMessage<MqttMessage>>[];
         final sub = subscriber.updates?.listen((msgs) => received.addAll(msgs));
 
-        // Wait briefly for CONNACK to be processed, then abruptly close.
-        await Future<void>.delayed(const Duration(milliseconds: 300));
+        // Abruptly close without DISCONNECT.
         await socket.close();
 
+        // TODO(kerberjg): Replace fixed delay with event-driven wait on the subscriber's updates stream (with timeout).
         // Wait for the will message to arrive.
         await Future<void>.delayed(const Duration(seconds: 2));
         await sub?.cancel();
@@ -115,7 +112,6 @@ void main() {
       try {
         await connectClient(subscriber);
         subscriber.subscribe('will/retained', MqttQos.atMostOnce);
-        await Future<void>.delayed(const Duration(milliseconds: 100));
 
         // Connect a client with a will using a raw socket, then abruptly
         // close to trigger will message publication.
@@ -135,9 +131,10 @@ void main() {
         final received = <MqttReceivedMessage<MqttMessage>>[];
         final sub = subscriber.updates?.listen((msgs) => received.addAll(msgs));
 
-        await Future<void>.delayed(const Duration(milliseconds: 300));
         await socket.close();
 
+        // TODO(kerberjg): Replace fixed delay with event-driven wait on the subscriber's updates stream (with timeout).
+        // Wait for the will message to arrive.
         await Future<void>.delayed(const Duration(seconds: 2));
         await sub?.cancel();
 
